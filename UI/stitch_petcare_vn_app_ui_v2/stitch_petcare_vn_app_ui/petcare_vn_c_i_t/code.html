@@ -1,0 +1,342 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PetCare VN — Cài đặt</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'calming-teal': '#0D9488',
+        'warm-amber': '#F59E0B',
+        'safe-green': '#10B981',
+        'warning-amber': '#F59E0B',
+        'urgent-red': '#EF4444',
+        'teal-tint': '#F0FDFA',
+        'safe-surface': '#ECFDF5',
+        'warning-surface': '#FFFBEB',
+        'urgent-surface': '#FEF2F2',
+        'light-primary': '#00685F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#134E4A',
+        'light-secondary': '#B45309',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEF3C7',
+        'light-on-secondary-container': '#78350F',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'dark-primary': '#6BD8CB',
+        'dark-on-primary': '#003732',
+        'dark-primary-container': '#29A195',
+        'dark-on-primary-container': '#00211D',
+        'dark-secondary': '#FFB95F',
+        'dark-on-secondary': '#472A00',
+        'dark-secondary-container': '#EE9800',
+        'dark-on-secondary-container': '#5B3800',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#191C1E',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-on-surface-variant': '#BCC9C6',
+        'dark-outline': '#879391',
+        'dark-outline-variant': '#3D4947',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header (Shell Parity) -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEOBh5feQ4ZBaQyn4UKk9Ill_WucaxTa2JG2tuXiw5Mz30FvRy4ETIZ52Qp1K6JHjIaYfaZvQd1UotILYQhmaBO0Og8IkUG_CC0PgHkNTcw46mFGIQP5rH58K9hhdoYSS1TuE6w9waegZ5ef4l0GQnLeMNunfDm22axKbjnXrjYBT0bOzePLAC7ubkVIx_ThQSltFdg6dV9R2j0jH2dYIWdMoPhwMXbR_slqYyWgg_zL3vT8a-8gx4j8U" alt="Logo PetCare VN" class="h-10 w-auto rounded-md object-contain bg-light-surface p-gutter-xs border border-light-outline-variant shadow-sm shrink-0">
+        <div>
+          <h1 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">PetCare VN</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Xin chào, Minh Anh</p>
+        </div>
+      </div>
+
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Thông báo (2 nhắc lịch mới)" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-gutter-xs rounded-full bg-light-error text-light-on-error tabular-nums">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">2</span>
+        </span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pb-28 flex flex-col gap-gutter-xl">
+
+      <!-- Identity Block -->
+      <section aria-label="Tài khoản của tôi" class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Cài đặt</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-light-surface text-light-on-surface rounded-xl p-gutter-lg shadow-sm border border-light-outline-variant flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <span class="font-headline text-title-md" data-design-text-token="title-md">MA</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Nguyễn Minh Anh</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">minhanh.nguyen@gmail.com</p>
+            </div>
+          </div>
+
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-teal-tint text-light-primary shrink-0">
+            <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2 bé</span>
+          </span>
+        </article>
+      </section>
+
+      <!-- Group 1: Reminder & Notification Preferences -->
+      <section aria-label="Nhắc lịch và thông báo" class="flex flex-col gap-gutter-sm">
+        <h3 class="font-label text-label-lg text-light-on-surface-variant px-gutter-xs" data-design-text-token="label-lg">Nhắc lịch &amp; thông báo</h3>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-light-surface text-light-on-surface rounded-xl p-gutter-lg shadow-sm border border-light-outline-variant flex flex-col gap-gutter-md">
+          <!-- Toggle Row 1 -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Nhắc lịch tiêm phòng</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Báo trước 7 ngày và 1 ngày</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Bật nhắc lịch tiêm phòng" onclick="toggleSwitch(this)" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-primary p-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal">
+              <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface shadow-sm transition-transform duration-state-change"></span>
+            </button>
+          </div>
+
+          <div class="border-t border-light-outline-variant"></div>
+
+          <!-- Toggle Row 2 -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Nhắc tẩy giun định kỳ</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Lặp lại mỗi 3 tháng</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Bật nhắc tẩy giun định kỳ" onclick="toggleSwitch(this)" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-primary p-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal">
+              <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface shadow-sm transition-transform duration-state-change"></span>
+            </button>
+          </div>
+
+          <div class="border-t border-light-outline-variant"></div>
+
+          <!-- Toggle Row 3 -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Thông báo qua Zalo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Nhận tin nhắn khi sắp quá hạn</span>
+            </div>
+            <button type="button" role="switch" aria-checked="false" aria-label="Bật thông báo qua Zalo" onclick="toggleSwitch(this)" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-surface-container-high p-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal">
+              <span class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface shadow-sm transition-transform duration-state-change"></span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Group 2: Data & Utilities -->
+      <section aria-label="Dữ liệu và tiện ích" class="flex flex-col gap-gutter-sm">
+        <h3 class="font-label text-label-lg text-light-on-surface-variant px-gutter-xs" data-design-text-token="label-lg">Dữ liệu &amp; tiện ích</h3>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-light-surface text-light-on-surface rounded-xl p-gutter-lg shadow-sm border border-light-outline-variant flex flex-col gap-gutter-md">
+          <a href="#family" class="flex items-center justify-between gap-gutter-md hover:opacity-80 transition-opacity duration-state-change">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded-md bg-teal-tint text-calming-teal flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Chia sẻ gia đình</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">2 thành viên cùng quản lý</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-outline" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <div class="border-t border-light-outline-variant"></div>
+
+          <a href="#backup" class="flex items-center justify-between gap-gutter-md hover:opacity-80 transition-opacity duration-state-change">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded-md bg-safe-surface text-safe-green flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Sao lưu hộ chiếu</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Đã đồng bộ hôm nay</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-outline" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <div class="border-t border-light-outline-variant"></div>
+
+          <a href="#language" class="flex items-center justify-between gap-gutter-md hover:opacity-80 transition-opacity duration-state-change">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded-md bg-light-surface-container text-light-on-surface-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Ngôn ngữ &amp; đơn vị</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tiếng Việt • kg</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-outline" aria-hidden="true">chevron_right</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- Isolated Destructive / Sign-out Action -->
+      <section aria-label="Phiên đăng nhập" class="flex flex-col items-center gap-gutter-md">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-urgent-surface text-light-on-error-container hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Đăng xuất</span>
+        </button>
+
+        <span class="font-body text-body-sm text-light-outline tabular-nums" data-design-text-token="body-sm">PetCare VN • Phiên bản 1.2.0</span>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Shell Parity — Cài đặt Active) -->
+    <nav aria-label="Điều hướng chính" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-light-surface border-t border-light-outline-variant px-gutter-sm pt-gutter-sm pb-gutter-md shadow-lg">
+      <div class="grid grid-cols-5 items-end">
+        <a href="#trang-chu" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Trang chủ</span>
+        </a>
+
+        <a href="#ho-so" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">badge</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Hồ sơ</span>
+        </a>
+
+        <div class="flex flex-col items-center justify-end gap-gutter-xs -mt-6">
+          <button data-component-id="button-icon-fab" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quét sổ tiêm OCR" class="w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-lg ring-4 ring-light-background flex items-center justify-center hover:bg-calming-teal active:scale-95 transition-transform duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal">
+            <span class="material-symbols-outlined text-[26px]" aria-hidden="true">document_scanner</span>
+          </button>
+          <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Quét sổ</span>
+        </div>
+
+        <a href="#lich-tiem-phong" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch tiêm</span>
+        </a>
+
+        <a href="#cai-dat" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-primary">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Cài đặt</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function toggleSwitch(btn) {
+      const checked = btn.getAttribute('aria-checked') === 'true';
+      const next = !checked;
+      btn.setAttribute('aria-checked', next ? 'true' : 'false');
+      const knob = btn.querySelector('span');
+      if (next) {
+        btn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-primary p-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal';
+        knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface shadow-sm transition-transform duration-state-change';
+      } else {
+        btn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-surface-container-high p-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calming-teal';
+        knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface shadow-sm transition-transform duration-state-change';
+      }
+    }
+  </script>
+
+
+</body></html>

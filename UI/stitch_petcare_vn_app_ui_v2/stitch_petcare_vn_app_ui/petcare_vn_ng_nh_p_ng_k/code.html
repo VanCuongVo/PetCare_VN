@@ -1,0 +1,281 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PetCare VN — Đăng nhập &amp; Đăng ký</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'calming-teal': '#0D9488',
+        'warm-amber': '#F59E0B',
+        'safe-green': '#10B981',
+        'warning-amber': '#F59E0B',
+        'urgent-red': '#EF4444',
+        'teal-tint': '#F0FDFA',
+        'safe-surface': '#ECFDF5',
+        'warning-surface': '#FFFBEB',
+        'urgent-surface': '#FEF2F2',
+        'light-primary': '#00685F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#134E4A',
+        'light-secondary': '#B45309',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEF3C7',
+        'light-on-secondary-container': '#78350F',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'dark-primary': '#6BD8CB',
+        'dark-on-primary': '#003732',
+        'dark-primary-container': '#29A195',
+        'dark-on-primary-container': '#00211D',
+        'dark-secondary': '#FFB95F',
+        'dark-on-secondary': '#472A00',
+        'dark-secondary-container': '#EE9800',
+        'dark-on-secondary-container': '#5B3800',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#191C1E',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-on-surface-variant': '#BCC9C6',
+        'dark-outline': '#879391',
+        'dark-outline-variant': '#3D4947',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-background flex flex-col justify-center px-page-margin py-gutter-xl gap-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Brand Identity Header -->
+    <header class="flex flex-col items-center text-center gap-gutter-md">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEOBh5feQ4ZBaQyn4UKk9Ill_WucaxTa2JG2tuXiw5Mz30FvRy4ETIZ52Qp1K6JHjIaYfaZvQd1UotILYQhmaBO0Og8IkUG_CC0PgHkNTcw46mFGIQP5rH58K9hhdoYSS1TuE6w9waegZ5ef4l0GQnLeMNunfDm22axKbjnXrjYBT0bOzePLAC7ubkVIx_ThQSltFdg6dV9R2j0jH2dYIWdMoPhwMXbR_slqYyWgg_zL3vT8a-8gx4j8U" alt="Logo PetCare VN" class="h-24 w-auto object-contain rounded-xl bg-light-surface p-gutter-sm shadow-sm border border-light-outline-variant">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">PetCare VN</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Hộ chiếu sức khỏe &amp; nhắc lịch cho bé cưng</p>
+      </div>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main>
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-light-surface text-light-on-surface rounded-xl p-gutter-lg shadow-sm border border-light-outline-variant flex flex-col gap-gutter-lg">
+        <!-- Auth Mode Tabs: Đăng nhập / Đăng ký -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký" class="grid grid-cols-2 p-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant gap-gutter-xs">
+            <button role="tab" id="tab-login" onclick="switchAuthTab(&#39;login&#39;)" aria-selected="true" aria-controls="panel-login" tabindex="0" class="px-gutter-md py-gutter-sm rounded-full bg-light-surface text-light-primary shadow-sm transition-colors duration-state-change text-center">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Đăng nhập</span>
+            </button>
+            <button role="tab" id="tab-register" onclick="switchAuthTab(&#39;register&#39;)" aria-selected="false" aria-controls="panel-register" tabindex="-1" class="px-gutter-md py-gutter-sm rounded-full text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change text-center">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Đăng ký</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Đăng nhập -->
+        <form id="panel-login" role="tabpanel" aria-labelledby="tab-login" class="flex flex-col gap-gutter-md" onsubmit="return false;">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="login-email" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Email hoặc số điện thoại</label>
+            <input id="login-email" type="text" placeholder="minhanh.nguyen@gmail.com" class="w-full rounded-md border border-light-outline-variant bg-light-background px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-calming-teal focus:ring-calming-teal">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="login-password" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mật khẩu</label>
+              <a href="#forgot-password" class="font-label text-label-sm text-light-primary hover:underline" data-design-text-token="label-sm">Quên mật khẩu?</a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="login-password" type="password" placeholder="Nhập mật khẩu" class="w-full rounded-md border border-light-outline-variant bg-light-background pl-gutter-md pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-calming-teal focus:ring-calming-teal">
+              <button type="button" onclick="togglePassword(&#39;login-password&#39;, this)" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-gutter-sm inline-flex items-center justify-center w-8 h-8 rounded-full text-light-outline hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-calming-teal transition-colors duration-state-change mt-gutter-xs">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Đăng nhập</span>
+          </button>
+        </form>
+
+        <!-- Panel 2: Đăng ký -->
+        <form id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden class="flex flex-col gap-gutter-md" onsubmit="return false;">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="reg-name" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Họ và tên</label>
+            <input id="reg-name" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full rounded-md border border-light-outline-variant bg-light-background px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-calming-teal focus:ring-calming-teal">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="reg-email" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Email hoặc số điện thoại</label>
+            <input id="reg-email" type="text" placeholder="0901 234 567" class="w-full rounded-md border border-light-outline-variant bg-light-background px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-calming-teal focus:ring-calming-teal">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="reg-password" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tạo mật khẩu</label>
+            <div class="relative flex items-center">
+              <input id="reg-password" type="password" placeholder="Tối thiểu 8 ký tự" class="w-full rounded-md border border-light-outline-variant bg-light-background pl-gutter-md pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-calming-teal focus:ring-calming-teal">
+              <button type="button" onclick="togglePassword(&#39;reg-password&#39;, this)" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-gutter-sm inline-flex items-center justify-center w-8 h-8 rounded-full text-light-outline hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-calming-teal transition-colors duration-state-change mt-gutter-xs">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tạo tài khoản miễn phí</span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex-1 border-t border-light-outline-variant"></div>
+          <span class="font-body text-body-sm text-light-outline shrink-0" data-design-text-token="body-sm">Hoặc tiếp tục với</span>
+          <div class="flex-1 border-t border-light-outline-variant"></div>
+        </div>
+
+        <!-- Social Sign-In (Google Only) -->
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">account_circle</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Tiếp tục với Google</span>
+        </button>
+      </article>
+    </main>
+
+    <!-- Legal Footer -->
+    <footer class="text-center px-gutter-md">
+      <p class="font-body text-body-sm text-light-outline text-pretty" data-design-text-token="body-sm">
+        Bằng việc tiếp tục, bạn đồng ý với Điều khoản &amp; Chính sách bảo mật của PetCare VN.
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    function switchAuthTab(mode) {
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+      const panelLogin = document.getElementById('panel-login');
+      const panelReg = document.getElementById('panel-register');
+
+      if (mode === 'login') {
+        tabLogin.setAttribute('aria-selected', 'true');
+        tabLogin.className = 'px-gutter-md py-gutter-sm rounded-full bg-light-surface text-light-primary shadow-sm transition-colors duration-state-change text-center';
+        tabReg.setAttribute('aria-selected', 'false');
+        tabReg.className = 'px-gutter-md py-gutter-sm rounded-full text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change text-center';
+        panelLogin.hidden = false;
+        panelReg.hidden = true;
+      } else {
+        tabReg.setAttribute('aria-selected', 'true');
+        tabReg.className = 'px-gutter-md py-gutter-sm rounded-full bg-light-surface text-light-primary shadow-sm transition-colors duration-state-change text-center';
+        tabLogin.setAttribute('aria-selected', 'false');
+        tabLogin.className = 'px-gutter-md py-gutter-sm rounded-full text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change text-center';
+        panelReg.hidden = false;
+        panelLogin.hidden = true;
+      }
+    }
+
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('span');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility_off';
+      }
+    }
+  </script>
+
+
+</body></html>
