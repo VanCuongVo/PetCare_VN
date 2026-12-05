@@ -58,9 +58,7 @@ public class AuthController : BaseApiController
     public async Task<IActionResult> Logout([FromBody] LogoutRequest? request, CancellationToken ct)
     {
         var userId = User.GetUserId();
-        var jti = User.GetTokenJti();
-        var expiresAtUtc = User.GetTokenExpiresAtUtc();
-        var response = await _authService.LogoutAsync(userId, request, jti, expiresAtUtc, ct);
+        var response = await _authService.LogoutAsync(userId, request, ct);
         return FromApiResponse(response);
     }
 

@@ -1,3 +1,4 @@
+using PetCareVN_BE.Application.Common.Interfaces;
 using PetCareVN_BE.Application.Common.Mappings;
 using PetCareVN_BE.Application.Common.Models;
 using PetCareVN_BE.Application.DTOs.Auth.Requests;
@@ -18,6 +19,7 @@ public class AuthService : IAuthService
     private readonly ITokenSessionService _tokenSessionService;
     private readonly ITokenBlacklistService _tokenBlacklistService;
     private readonly IOtpService _otpService;
+    private readonly ICurrentUserService _currentUserService;
 
     public AuthService(
         IUnitOfWork unitOfWork,
@@ -25,7 +27,8 @@ public class AuthService : IAuthService
         IPasswordHasherService passwordHasher,
         ITokenSessionService tokenSessionService,
         ITokenBlacklistService tokenBlacklistService,
-        IOtpService otpService)
+        IOtpService otpService,
+        ICurrentUserService currentUserService)
     {
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
@@ -33,6 +36,7 @@ public class AuthService : IAuthService
         _tokenSessionService = tokenSessionService;
         _tokenBlacklistService = tokenBlacklistService;
         _otpService = otpService;
+        _currentUserService = currentUserService;
     }
 
     public async Task<ApiResponse<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
@@ -145,15 +149,12 @@ public class AuthService : IAuthService
         return ApiResponse<AuthResponse>.Ok(authResponse, ApiMessageHelper.Auth.RefreshTokenSuccess);
     }
 
-    public async Task<ApiResponse> LogoutAsync(
-        Guid userId,
-        LogoutRequest? request,
-        string? accessTokenJti = null,
-        DateTime? accessTokenExpiresAtUtc = null,
-        CancellationToken ct = default)
+    public async Task<ApiResponse> LogoutAsync(Guid userId, LogoutRequest? request, CancellationToken ct = default)
     {
-        // Always blacklist the current access token in Redis immediately
-        await _tokenSessionService.BlacklistAccessTokenAsync(accessTokenJti, accessTokenExpiresAtUtc, ct);
+        await _tokenSessionService.BlacklistAccessTokenAsync(
+            _currentUserService.TokenJti,
+            _currentUserService.TokenExpiresAtUtc,
+            ct);
 
         if (request is null || request.LogoutAllDevices || string.IsNullOrWhiteSpace(request.RefreshToken))
         {

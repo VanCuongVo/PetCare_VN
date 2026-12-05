@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using PetCareVN_BE.Application.Common.Interfaces;
 using PetCareVN_BE.Application.Common.Models;
 using PetCareVN_BE.Application.Common.Settings;
 using PetCareVN_BE.Application.Interfaces.Repositories;
@@ -143,6 +144,9 @@ public static class DependencyInjection
                     }
                 };
             });
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();

@@ -19,20 +19,4 @@ public static class ClaimsPrincipalExtensions
 
         return userId;
     }
-
-    public static string? GetTokenJti(this ClaimsPrincipal principal)
-    {
-        return principal.FindFirstValue(JwtRegisteredClaimNames.Jti);
-    }
-
-    public static DateTime? GetTokenExpiresAtUtc(this ClaimsPrincipal principal)
-    {
-        var expValue = principal.FindFirstValue(JwtRegisteredClaimNames.Exp);
-        if (long.TryParse(expValue, out var expSeconds))
-        {
-            return DateTimeOffset.FromUnixTimeSeconds(expSeconds).UtcDateTime;
-        }
-
-        return null;
-    }
 }
