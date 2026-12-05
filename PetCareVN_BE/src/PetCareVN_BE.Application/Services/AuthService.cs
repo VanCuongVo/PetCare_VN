@@ -39,22 +39,21 @@ public class AuthService : IAuthService
         _currentUserService = currentUserService;
     }
 
-    public async Task<ApiResponse<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    public async Task<ApiResponse<UserProfileResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
         var normalizedEmail = StringHelper.NormalizeEmail(request.Email);
         var normalizedPhone = StringHelper.NormalizeNullable(request.PhoneNumber);
 
         if (await _unitOfWork.Users.AnyAsync(x => x.Email == normalizedEmail, ct))
         {
-            return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.EmailAlreadyExists, 409, ApiErrorCodeHelper.Conflict);
+            return ApiResponse<UserProfileResponse>.Fail(ApiMessageHelper.Auth.EmailAlreadyExists, 409, ApiErrorCodeHelper.Conflict);
         }
 
         if (normalizedPhone is not null && await _unitOfWork.Users.AnyAsync(x => x.PhoneNumber == normalizedPhone, ct))
         {
-            return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.PhoneAlreadyExists, 409, ApiErrorCodeHelper.Conflict);
+            return ApiResponse<UserProfileResponse>.Fail(ApiMessageHelper.Auth.PhoneAlreadyExists, 409, ApiErrorCodeHelper.Conflict);
         }
 
-        var now = DateTime.UtcNow;
         var user = new User
         {
             FullName = request.FullName.Trim(),
@@ -62,18 +61,15 @@ public class AuthService : IAuthService
             PhoneNumber = normalizedPhone,
             Role = UserRole.User,
             IsActive = true,
-            CreatedAt = now,
-            LastLoginAt = now
+            CreatedAt = DateTime.UtcNow
         };
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         await _unitOfWork.Users.AddAsync(user, ct);
-
-        var authResponse = await _tokenSessionService.IssueTokensAsync(user, request.DeviceInfo, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return ApiResponse<AuthResponse>.Created(authResponse, ApiMessageHelper.Auth.RegisterSuccess);
+        return ApiResponse<UserProfileResponse>.Created(user.ToUserProfileResponse(), ApiMessageHelper.Auth.RegisterSuccess);
     }
 
     public async Task<ApiResponse<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)

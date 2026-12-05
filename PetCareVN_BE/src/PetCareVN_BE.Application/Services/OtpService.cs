@@ -37,11 +37,7 @@ public class OtpService : IOtpService
         foreach (var existingOtp in existingOtps)
         {
             MarkUsed(existingOtp, now);
-        }
-
-        if (existingOtps.Count > 0)
-        {
-            _unitOfWork.PasswordResetOtps.UpdateRange(existingOtps);
+            _unitOfWork.PasswordResetOtps.Update(existingOtp);
         }
 
         var otpCode = SecurityHelper.GenerateNumericOtp(_otpSettings.Length);
@@ -75,10 +71,10 @@ public class OtpService : IOtpService
         }
 
         var now = DateTime.UtcNow;
-        var otpEntity = await _unitOfWork.PasswordResetOtps.FirstOrDefaultAsync(
+        var activeOtps = await _unitOfWork.PasswordResetOtps.FindAsync(
             x => x.UserId == user.Id && !x.IsUsed && x.ExpiresAt > now,
-            q => q.OrderByDescending(x => x.CreatedAt),
             ct);
+        var otpEntity = activeOtps.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
 
         if (otpEntity is null || otpEntity.IsUsed || otpEntity.IsExpired)
         {

@@ -37,7 +37,7 @@ public class RedisTokenBlacklistService : ITokenBlacklistService
             "revoked",
             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl },
             ct);
-    }
+    }  
 
     public async Task BlacklistRefreshTokenAsync(string tokenHash, DateTime expiresAtUtc, CancellationToken ct = default)
     {

@@ -6,7 +6,7 @@ namespace PetCareVN_BE.Application.Interfaces.Services;
 
 public interface IAuthService
 {
-    Task<ApiResponse<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default);
+    Task<ApiResponse<UserProfileResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default);
     Task<ApiResponse<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default);
     Task<ApiResponse<AuthResponse>> RefreshTokenAsync(RefreshTokenRequest request, CancellationToken ct = default);
     Task<ApiResponse> LogoutAsync(Guid userId, LogoutRequest? request, CancellationToken ct = default);

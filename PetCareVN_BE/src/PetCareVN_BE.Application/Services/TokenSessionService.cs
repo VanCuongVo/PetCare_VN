@@ -89,12 +89,8 @@ public class TokenSessionService : ITokenSessionService
         {
             token.RevokedAt = now;
             token.UpdatedAt = now;
+            _unitOfWork.RefreshTokens.Update(token);
             await _tokenBlacklistService.BlacklistRefreshTokenAsync(token.TokenHash, token.ExpiresAt, ct);
-        }
-
-        if (activeTokens.Count > 0)
-        {
-            _unitOfWork.RefreshTokens.UpdateRange(activeTokens);
         }
 
         await _tokenBlacklistService.BlacklistAllUserTokensAsync(userId, ct);

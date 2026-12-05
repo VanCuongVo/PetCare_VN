@@ -25,7 +25,4 @@ public class RegisterRequest
     [Required(ErrorMessage = ApiMessageHelper.Validation.ConfirmPasswordRequired)]
     [Compare(nameof(Password), ErrorMessage = ApiMessageHelper.Validation.ConfirmPasswordMismatch)]
     public string ConfirmPassword { get; set; } = string.Empty;
-
-    [StringLength(200)]
-    public string? DeviceInfo { get; set; }
 }
