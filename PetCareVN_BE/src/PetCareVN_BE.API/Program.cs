@@ -50,6 +50,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseCors("MobileCors");
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseApiResponseStatusCodePages();
 
@@ -61,9 +62,11 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "PetCareVN API v1");
     });
 }
+else
+{
+    app.UseHttpsRedirection();
+}
 
-app.UseHttpsRedirection();
-app.UseCors("MobileCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -52,6 +52,10 @@ public static class ApiMessageHelper
         public const string InvalidOrExpiredOtp = "Mã OTP không hợp lệ hoặc đã hết hạn.";
         public const string OtpMaxAttemptsExceeded = "Bạn đã nhập sai mã OTP quá số lần cho phép. Vui lòng yêu cầu mã mới.";
         public const string IncorrectOtp = "Mã OTP không chính xác.";
+        public const string InvalidGoogleToken = "Token đăng nhập Google không hợp lệ hoặc đã hết hạn.";
+        public const string GoogleEmailNotVerified = "Email từ tài khoản Google chưa được xác thực.";
+        public const string FirebaseNotConfigured = "Hệ thống đăng nhập Google chưa được cấu hình.";
+        public const string PasswordLoginNotSupported = "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu. Vui lòng đăng nhập bằng Google hoặc dùng Quên mật khẩu để tạo mật khẩu.";
     }
 
     public static class Validation
@@ -72,6 +76,7 @@ public static class ApiMessageHelper
         public const string ConfirmNewPasswordRequired = "Xác nhận mật khẩu mới không được để trống.";
         public const string OtpRequired = "Mã OTP không được để trống.";
         public const string OtpInvalidFormat = "Mã OTP phải gồm đúng 6 chữ số.";
+        public const string GoogleIdTokenRequired = "ID token Google không được để trống.";
     }
 
     public static (string Message, string ErrorCode) ResolveByStatusCode(int statusCode) => statusCode switch

@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../state/auth_store.dart';
 import '../state/petcare_store.dart';
 import '../theme/petcare_colors.dart';
 import '../theme/petcare_tokens.dart';
 import '../theme/petcare_typography.dart';
 import '../widgets/pet_badges.dart';
+import 'auth/change_password_sheet.dart';
+import 'auth/server_config_sheet.dart';
 import 'home_screen.dart';
 import 'passport_screen.dart';
 import 'schedule_screen.dart';
@@ -17,9 +20,14 @@ import 'sheets/ocr_scan_sheet.dart';
 
 /// Root mobile-first shell with fixed 4-tab bottom bar and central floating OCR scan button.
 class PetCareAppShell extends StatefulWidget {
-  const PetCareAppShell({super.key, required this.store});
+  const PetCareAppShell({
+    super.key,
+    required this.store,
+    required this.authStore,
+  });
 
   final PetCareStore store;
+  final AuthStore authStore;
 
   @override
   State<PetCareAppShell> createState() => _PetCareAppShellState();
@@ -125,12 +133,44 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
     }
   }
 
+  Future<void> _openChangePassword() async {
+    final msg = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      sheetAnimationStyle: _sheetAnimation,
+      builder: (_) => ChangePasswordSheet(authStore: widget.authStore),
+    );
+    if (msg != null && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  Future<void> _openServerConfig() async {
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      sheetAnimationStyle: _sheetAnimation,
+      builder: (_) => ServerConfigSheet(authStore: widget.authStore),
+    );
+    if (updated == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Đã cập nhật API: ${widget.authStore.baseUrl}'),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     return ListenableBuilder(
-      listenable: widget.store,
+      listenable: Listenable.merge([widget.store, widget.authStore]),
       builder: (context, _) {
         final alertCount = widget.store.totalActionableAlerts;
 
@@ -149,6 +189,7 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
                     children: [
                       HomeScreen(
                         store: widget.store,
+                        ownerName: widget.authStore.displayName,
                         onOpenOcrScan: _openOcrScan,
                         onOpenAddWeight: _openAddWeight,
                         onOpenAddReminder: _openAddReminder,
@@ -171,7 +212,10 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
                       ),
                       SettingsScreen(
                         store: widget.store,
+                        authStore: widget.authStore,
                         onOpenAddPet: _openAddPet,
+                        onOpenChangePassword: _openChangePassword,
+                        onOpenServerConfig: _openServerConfig,
                       ),
                     ],
                   ),

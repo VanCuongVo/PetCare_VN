@@ -31,8 +31,14 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasFilter("\"PhoneNumber\" IS NOT NULL");
 
         builder.Property(x => x.PasswordHash)
-            .IsRequired()
             .HasMaxLength(500);
+
+        builder.Property(x => x.FirebaseUid)
+            .HasMaxLength(128);
+
+        builder.HasIndex(x => x.FirebaseUid)
+            .IsUnique()
+            .HasFilter("\"FirebaseUid\" IS NOT NULL");
 
         builder.Property(x => x.AvatarUrl)
             .HasMaxLength(500);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../state/auth_store.dart';
 import '../state/petcare_store.dart';
 import '../theme/petcare_colors.dart';
 import '../theme/petcare_tokens.dart';
@@ -12,16 +13,23 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.store,
+    required this.authStore,
     required this.onOpenAddPet,
+    required this.onOpenChangePassword,
+    required this.onOpenServerConfig,
   });
 
   final PetCareStore store;
+  final AuthStore authStore;
   final VoidCallback onOpenAddPet;
+  final VoidCallback onOpenChangePassword;
+  final VoidCallback onOpenServerConfig;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final semantic = context.semanticColors;
+    final user = authStore.currentUser;
 
     return SafeArea(
       bottom: false,
@@ -42,48 +50,167 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: PetCareSpacing.gutterMd),
 
-          // Owner summary header card
+          // Owner profile card connected to `GET /api/auth/me`
           PetElevatedCard(
             radius: PetCareRadii.xl,
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: semantic.tealTint,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.person_rounded,
-                    color: semantic.calmingTeal,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: PetCareSpacing.gutterMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Minh Anh',
-                        style: PetCareTypography.titleMd.copyWith(
-                          color: colors.onSurface,
+                Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: semantic.tealTint,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.person_rounded,
+                        color: semantic.calmingTeal,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: PetCareSpacing.gutterMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  authStore.displayName,
+                                  style: PetCareTypography.titleMd.copyWith(
+                                    color: colors.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (user != null) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: semantic.tealTint,
+                                    borderRadius: PetCareRadii.fullBorder,
+                                  ),
+                                  child: Text(
+                                    user.role,
+                                    style: PetCareTypography.labelSm.copyWith(
+                                      fontSize: 10.5,
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            user != null
+                                ? user.email
+                                : 'Chế độ khách • ${store.pets.length} bé cưng',
+                            style: PetCareTypography.bodySm.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (user?.phoneNumber != null &&
+                              user!.phoneNumber!.isNotEmpty)
+                            Text(
+                              user.phoneNumber!,
+                              style: PetCareTypography.monoSm.copyWith(
+                                fontSize: 11,
+                                color: colors.outline,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (user != null)
+                      IconButton(
+                        tooltip: 'Đồng bộ hồ sơ từ máy chủ',
+                        onPressed: authStore.isLoading
+                            ? null
+                            : () async {
+                                final ok = await authStore.fetchProfile();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                  ..clearSnackBars()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ok
+                                            ? 'Đã cập nhật hồ sơ từ PetCareVN_BE.'
+                                            : (authStore.errorMessage ??
+                                                'Không thể đồng bộ hồ sơ.'),
+                                      ),
+                                    ),
+                                  );
+                              },
+                        icon: Icon(
+                          Icons.sync_rounded,
+                          color: colors.primary,
+                          size: 20,
                         ),
                       ),
-                      Text(
-                        '${store.pets.length} bé cưng • ${store.totalActionableAlerts} nhắc lịch cần chú ý',
-                        style: PetCareTypography.bodySm.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
+                if (user == null) ...[
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  PetIconLabelButton(
+                    icon: Icons.login_rounded,
+                    label: 'Đăng nhập tài khoản PetCare VN',
+                    compact: true,
+                    expanded: true,
+                    onPressed: authStore.openAuthScreen,
+                  ),
+                ],
               ],
             ),
           ),
+          const SizedBox(height: PetCareSpacing.section),
+
+          // Account & Backend API section
+          const _SectionTitle('Tài khoản & máy chủ API'),
+          const SizedBox(height: PetCareSpacing.gutterSm),
+          if (authStore.isAuthenticated) ...[
+            PetMetricRowCard(
+              icon: Icons.lock_reset_rounded,
+              iconBg: semantic.tealTint,
+              iconColor: semantic.calmingTeal,
+              title: 'Đổi mật khẩu',
+              subtitle: 'Cập nhật mật khẩu tài khoản PetCare VN',
+              onTap: onOpenChangePassword,
+            ),
+            const SizedBox(height: PetCareSpacing.gutterSm),
+          ],
+          PetMetricRowCard(
+            icon: Icons.dns_outlined,
+            iconBg: colors.surfaceContainer,
+            iconColor: colors.primary,
+            title: 'Máy chủ PetCareVN_BE',
+            subtitle: authStore.baseUrl,
+            onTap: onOpenServerConfig,
+          ),
+          if (authStore.isAuthenticated) ...[
+            const SizedBox(height: PetCareSpacing.gutterSm),
+            PetMetricRowCard(
+              icon: Icons.logout_rounded,
+              iconBg: semantic.urgentSurface,
+              iconColor: semantic.urgent,
+              title: 'Đăng xuất',
+              subtitle: 'Kết thúc phiên đăng nhập trên thiết bị này hoặc tất cả',
+              onTap: () => _showLogoutDialog(context),
+            ),
+          ],
           const SizedBox(height: PetCareSpacing.section),
 
           // Family Pets Section
@@ -237,7 +364,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: PetCareSpacing.section),
 
-          // Appearance Mode (custom tactile selector matching Warm Medical UI)
+          // Appearance Mode
           const _SectionTitle('Giao diện hiển thị'),
           const SizedBox(height: PetCareSpacing.gutterSm),
           PetElevatedCard(
@@ -315,6 +442,50 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showLogoutDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final colors = dialogContext.colors;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: PetCareRadii.xlBorder),
+          title: Text(
+            'Đăng xuất tài khoản',
+            style: PetCareTypography.headlineMd.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
+          content: Text(
+            'Bạn muốn đăng xuất khỏi thiết bị này hay toàn bộ các thiết bị đang đăng nhập?',
+            style: PetCareTypography.bodyMd.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                authStore.logout(logoutAllDevices: true);
+              },
+              child: const Text('Tất cả thiết bị'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                authStore.logout(logoutAllDevices: false);
+              },
+              child: const Text('Thiết bị này'),
+            ),
+          ],
+        );
+      },
     );
   }
 

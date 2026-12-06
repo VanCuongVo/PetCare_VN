@@ -19,4 +19,10 @@
     <ProjectReference Include="..\PetCareVN_BE.Infrastructure\PetCareVN_BE.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('firebase-adminsdk.json')">
+    <Content Update="firebase-adminsdk.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

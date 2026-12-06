@@ -127,6 +127,10 @@ namespace PetCareVN_BE.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("FirebaseUid")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -141,7 +145,6 @@ namespace PetCareVN_BE.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
@@ -161,6 +164,10 @@ namespace PetCareVN_BE.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("FirebaseUid")
+                        .IsUnique()
+                        .HasFilter("\"FirebaseUid\" IS NOT NULL");
 
                     b.HasIndex("PhoneNumber")
                         .IsUnique()

@@ -1,0 +1,13 @@
+using System.ComponentModel.DataAnnotations;
+using PetCareVN_BE.Domain.Common.Helpers;
+
+namespace PetCareVN_BE.Application.DTOs.Auth.Requests;
+
+public class GoogleLoginRequest
+{
+    [Required(ErrorMessage = ApiMessageHelper.Validation.GoogleIdTokenRequired)]
+    public string IdToken { get; set; } = string.Empty;
+
+    [StringLength(200)]
+    public string? DeviceInfo { get; set; }
+}

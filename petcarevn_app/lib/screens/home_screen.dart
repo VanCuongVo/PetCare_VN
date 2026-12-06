@@ -18,6 +18,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.store,
+    this.ownerName = 'Minh Anh',
     required this.onOpenOcrScan,
     required this.onOpenAddWeight,
     required this.onOpenAddReminder,
@@ -27,6 +28,7 @@ class HomeScreen extends StatelessWidget {
   });
 
   final PetCareStore store;
+  final String ownerName;
   final VoidCallback onOpenOcrScan;
   final VoidCallback onOpenAddWeight;
   final VoidCallback onOpenAddReminder;
@@ -63,7 +65,7 @@ class HomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${VnFormatters.greetingForHour(store.now.hour)}, Minh Anh',
+                      '${VnFormatters.greetingForHour(store.now.hour)}, $ownerName',
                       style: PetCareTypography.bodySm.copyWith(
                         color: colors.onSurfaceVariant,
                       ),

@@ -40,7 +40,8 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString));
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
-        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
+        services.Configure<BrevoSettings>(configuration.GetSection(BrevoSettings.SectionName));
+        services.Configure<FirebaseSettings>(configuration.GetSection(FirebaseSettings.SectionName));
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
         services.Configure<RedisSettings>(configuration.GetSection(RedisSettings.SectionName));
 
@@ -154,7 +155,12 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ITokenBlacklistService, RedisTokenBlacklistService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
-        services.AddScoped<IEmailService, SmtpEmailService>();
+        services.AddSingleton<IFirebaseAuthService, FirebaseAuthService>();
+        services.AddHttpClient<IEmailService, BrevoEmailService>(client =>
+        {
+            client.BaseAddress = new Uri("https://api.brevo.com/");
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
 
         return services;
     }

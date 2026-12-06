@@ -20,6 +20,7 @@ public class AuthService : IAuthService
     private readonly ITokenBlacklistService _tokenBlacklistService;
     private readonly IOtpService _otpService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IFirebaseAuthService _firebaseAuthService;
 
     public AuthService(
         IUnitOfWork unitOfWork,
@@ -28,7 +29,8 @@ public class AuthService : IAuthService
         ITokenSessionService tokenSessionService,
         ITokenBlacklistService tokenBlacklistService,
         IOtpService otpService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IFirebaseAuthService firebaseAuthService)
     {
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
@@ -37,6 +39,7 @@ public class AuthService : IAuthService
         _tokenBlacklistService = tokenBlacklistService;
         _otpService = otpService;
         _currentUserService = currentUserService;
+        _firebaseAuthService = firebaseAuthService;
     }
 
     public async Task<ApiResponse<UserProfileResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
@@ -87,6 +90,11 @@ public class AuthService : IAuthService
             return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.AccountDisabled, 403, ApiErrorCodeHelper.Forbidden);
         }
 
+        if (string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.PasswordLoginNotSupported, 400, ApiErrorCodeHelper.BadRequest);
+        }
+
         if (!_passwordHasher.VerifyPassword(user, request.Password, user.PasswordHash))
         {
             return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.InvalidCredentials, 401, ApiErrorCodeHelper.Unauthorized);
@@ -96,6 +104,75 @@ public class AuthService : IAuthService
         user.LastLoginAt = now;
         user.UpdatedAt = now;
         _unitOfWork.Users.Update(user);
+
+        var authResponse = await _tokenSessionService.IssueTokensAsync(user, request.DeviceInfo, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return ApiResponse<AuthResponse>.Ok(authResponse, ApiMessageHelper.Auth.LoginSuccess);
+    }
+
+    public async Task<ApiResponse<AuthResponse>> LoginWithGoogleAsync(GoogleLoginRequest request, CancellationToken ct = default)
+    {
+        var firebaseUser = await _firebaseAuthService.VerifyIdTokenAsync(request.IdToken.Trim(), ct);
+        if (firebaseUser is null)
+        {
+            return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.InvalidGoogleToken, 401, ApiErrorCodeHelper.Unauthorized);
+        }
+
+        if (!firebaseUser.EmailVerified)
+        {
+            return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.GoogleEmailNotVerified, 403, ApiErrorCodeHelper.Forbidden);
+        }
+
+        var normalizedEmail = StringHelper.NormalizeEmail(firebaseUser.Email);
+        var user = await _unitOfWork.Users.FirstOrDefaultAsync(x => x.FirebaseUid == firebaseUser.Uid, ct)
+                   ?? await _unitOfWork.Users.FirstOrDefaultAsync(x => x.Email == normalizedEmail, ct);
+
+        var now = DateTime.UtcNow;
+        var avatarUrl = TrimToMaxLength(firebaseUser.AvatarUrl, 500);
+
+        if (user is null)
+        {
+            var defaultName = string.IsNullOrWhiteSpace(firebaseUser.FullName)
+                ? normalizedEmail.Split('@')[0]
+                : firebaseUser.FullName.Trim();
+
+            user = new User
+            {
+                FullName = TrimToMaxLength(defaultName, 100) ?? "PetCareVN User",
+                Email = normalizedEmail,
+                FirebaseUid = firebaseUser.Uid,
+                AvatarUrl = avatarUrl,
+                PasswordHash = null,
+                Role = UserRole.User,
+                IsActive = true,
+                CreatedAt = now,
+                LastLoginAt = now
+            };
+
+            await _unitOfWork.Users.AddAsync(user, ct);
+        }
+        else
+        {
+            if (!user.IsActive)
+            {
+                return ApiResponse<AuthResponse>.Fail(ApiMessageHelper.Auth.AccountDisabled, 403, ApiErrorCodeHelper.Forbidden);
+            }
+
+            if (string.IsNullOrWhiteSpace(user.FirebaseUid))
+            {
+                user.FirebaseUid = firebaseUser.Uid;
+            }
+
+            if (string.IsNullOrWhiteSpace(user.AvatarUrl) && !string.IsNullOrWhiteSpace(avatarUrl))
+            {
+                user.AvatarUrl = avatarUrl;
+            }
+
+            user.LastLoginAt = now;
+            user.UpdatedAt = now;
+            _unitOfWork.Users.Update(user);
+        }
 
         var authResponse = await _tokenSessionService.IssueTokensAsync(user, request.DeviceInfo, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -184,6 +261,11 @@ public class AuthService : IAuthService
             return ApiResponse.Fail(ApiMessageHelper.Auth.AccountDisabled, 403, ApiErrorCodeHelper.Forbidden);
         }
 
+        if (string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            return ApiResponse.Fail(ApiMessageHelper.Auth.PasswordLoginNotSupported, 400, ApiErrorCodeHelper.BadRequest);
+        }
+
         if (!_passwordHasher.VerifyPassword(user, request.CurrentPassword, user.PasswordHash))
         {
             return ApiResponse.Fail(ApiMessageHelper.Auth.InvalidCurrentPassword, 400, ApiErrorCodeHelper.BadRequest);
@@ -255,5 +337,16 @@ public class AuthService : IAuthService
         }
 
         return ApiResponse<UserProfileResponse>.Ok(user.ToUserProfileResponse(), ApiMessageHelper.Auth.GetProfileSuccess);
+    }
+
+    private static string? TrimToMaxLength(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 }
