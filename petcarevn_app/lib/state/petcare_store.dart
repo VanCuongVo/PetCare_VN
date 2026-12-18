@@ -122,6 +122,15 @@ class PetCareStore extends ChangeNotifier {
   PetDto? backendPetFor(String petId) => _backendPets[petId];
   List<MedicalRecordDto> backendRecordsFor(String petId) =>
       List.unmodifiable(_backendRecords[petId] ?? const []);
+  MedicalRecordDto? findBackendRecord(String petId, String rawId) {
+    final normalizedId = rawId.startsWith('due_') ? rawId.substring(4) : rawId;
+    final list = _backendRecords[petId];
+    if (list == null) return null;
+    for (final rec in list) {
+      if (rec.id == normalizedId) return rec;
+    }
+    return null;
+  }
   PetShareProfileDto? shareProfileFor(String petId) => _shareProfiles[petId];
 
   ThemeMode get themeMode => _themeMode;
@@ -350,6 +359,9 @@ class PetCareStore extends ChangeNotifier {
       }
 
       if (rec.nextDueDate != null) {
+        final formattedVet = vet.isEmpty
+            ? null
+            : (vet.toLowerCase().startsWith('bs') ? vet : 'BS. $vet');
         _reminders.add(
           CareReminder(
             id: 'due_${rec.id}',
@@ -360,7 +372,7 @@ class PetCareStore extends ChangeNotifier {
             recordTypeName: rec.recordTypeName,
             dueDate: rec.nextDueDate!,
             clinicName: clinic,
-            doseNote: vet.isNotEmpty ? 'BS. $vet' : null,
+            doseNote: formattedVet,
           ),
         );
       }
@@ -578,6 +590,96 @@ class PetCareStore extends ChangeNotifier {
         return null;
       }
       return 'Máy chủ không trả về dữ liệu thú cưng.';
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> updatePetAsync({
+    required String petId,
+    required String name,
+    required String breedId,
+    required String gender,
+    DateTime? birthDate,
+    double? weightKg,
+    bool isNeutered = false,
+    String? customBreedName,
+    String? allergies,
+    String? medicalConditions,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để cập nhật hồ sơ thú cưng.';
+    }
+    if (breedId.trim().isEmpty) {
+      return 'Vui lòng chọn giống từ danh mục.';
+    }
+
+    try {
+      final apiGender = switch (gender) {
+        'Đực' => 'Male',
+        'Cái' => 'Female',
+        _ => 'Unknown',
+      };
+      final res = await auth.runAuthenticated(
+        (token) => _api.updatePet(
+          accessToken: token,
+          petId: petId,
+          payload: CreatePetPayload(
+            name: name,
+            breedId: breedId,
+            customBreedName: customBreedName,
+            gender: apiGender,
+            dateOfBirth: birthDate,
+            weightKg: weightKg,
+            isNeutered: isNeutered,
+            allergies: allergies,
+            medicalConditions: medicalConditions,
+          ),
+        ),
+      );
+      if (res.data != null) {
+        final dto = res.data!;
+        _backendPets[petId] = dto;
+        final idx = _pets.indexWhere((p) => p.id == petId);
+        if (idx != -1) {
+          _pets[idx] = _mapPetDtoToProfile(
+            dto,
+            previousWeights: _pets[idx].weightHistory,
+          );
+        }
+        notifyListeners();
+        return null;
+      }
+      return 'Máy chủ không trả về dữ liệu sau khi cập nhật.';
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> uploadPetAvatarAsync({
+    required String petId,
+    required Uint8List bytes,
+    required String fileName,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để tải ảnh đại diện.';
+    }
+    try {
+      await auth.runAuthenticated(
+        (token) => _api.uploadPetAvatar(
+          accessToken: token,
+          petId: petId,
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: mimeType,
+        ),
+      );
+      await _loadPetDetailsAndRecords(petId);
+      notifyListeners();
+      return null;
     } on ApiException catch (e) {
       return e.message;
     }

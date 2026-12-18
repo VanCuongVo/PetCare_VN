@@ -14,6 +14,8 @@ import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/pet_tabs.dart';
 import '../widgets/weight_chart.dart';
+import 'sheets/edit_pet_sheet.dart';
+import 'sheets/medical_record_detail_sheet.dart';
 
 class PassportScreen extends StatefulWidget {
   const PassportScreen({
@@ -39,6 +41,21 @@ class PassportScreen extends StatefulWidget {
 
 class _PassportScreenState extends State<PassportScreen> {
   int _sectionIndex = 0;
+
+  Future<void> _openEditPet(String petId) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => EditPetSheet(store: widget.store, petId: petId),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(content: Text('Đã cập nhật hồ sơ thú cưng.')),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +142,12 @@ class _PassportScreenState extends State<PassportScreen> {
                 ),
               ),
               PetIconButton(
+                icon: Icons.edit_outlined,
+                tooltip: 'Chỉnh sửa hồ sơ thú cưng',
+                onPressed: () => _openEditPet(pet.id),
+              ),
+              const SizedBox(width: 8),
+              PetIconButton(
                 icon: Icons.qr_code_2_rounded,
                 tooltip: 'Chia sẻ hộ chiếu công khai',
                 backgroundColor: colors.primaryContainer,
@@ -145,6 +168,7 @@ class _PassportScreenState extends State<PassportScreen> {
           // Official-style Warm Pet Passport Card (390px overflow-safe)
           _DigitalPassportCard(
             pet: pet,
+            baseUrl: widget.store.api.baseUrl,
             referenceDate: widget.store.now,
             overallStatus: widget.store.activePetOverallStatus(),
           ),
@@ -179,18 +203,31 @@ class _PassportScreenState extends State<PassportScreen> {
                 key: const ValueKey('passport_overview'),
                 pet: pet,
                 onOpenAddWeight: widget.onOpenAddWeight,
+                onOpenEditPet: () => _openEditPet(pet.id),
               ),
               1 => _VaccineBookletSection(
                 key: const ValueKey('passport_vaccines'),
                 pet: pet,
                 vaccines: vaccines,
                 onOpenOcrScan: widget.onOpenOcrScan,
+                onOpenRecordDetail: (recordId) => showMedicalRecordDetailSheet(
+                  context,
+                  store: widget.store,
+                  petId: pet.id,
+                  recordId: recordId,
+                ),
               ),
               _ => _MedicalVisitsSection(
                 key: const ValueKey('passport_visits'),
                 pet: pet,
                 visits: visits,
                 onOpenAddVisit: widget.onOpenAddVisit,
+                onOpenRecordDetail: (recordId) => showMedicalRecordDetailSheet(
+                  context,
+                  store: widget.store,
+                  petId: pet.id,
+                  recordId: recordId,
+                ),
               ),
             },
           ),
@@ -203,13 +240,22 @@ class _PassportScreenState extends State<PassportScreen> {
 class _DigitalPassportCard extends StatelessWidget {
   const _DigitalPassportCard({
     required this.pet,
+    required this.baseUrl,
     required this.referenceDate,
     required this.overallStatus,
   });
 
   final PetProfile pet;
+  final String baseUrl;
   final DateTime referenceDate;
   final HealthStatus overallStatus;
+
+  String? get _resolvedAvatarUrl {
+    final raw = pet.avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    return '$baseUrl${raw.startsWith('/') ? raw : '/$raw'}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -265,8 +311,21 @@ class _DigitalPassportCard extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.35),
                   ),
                 ),
+                clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
-                child: Icon(pet.species.icon, size: 30, color: Colors.white),
+                child: _resolvedAvatarUrl != null
+                    ? Image.network(
+                        _resolvedAvatarUrl!,
+                        width: 58,
+                        height: 58,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          pet.species.icon,
+                          size: 30,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(pet.species.icon, size: 30, color: Colors.white),
               ),
               const SizedBox(width: PetCareSpacing.gutterMd),
               Expanded(
@@ -410,10 +469,12 @@ class _OverviewSection extends StatelessWidget {
     super.key,
     required this.pet,
     required this.onOpenAddWeight,
+    required this.onOpenEditPet,
   });
 
   final PetProfile pet;
   final VoidCallback onOpenAddWeight;
+  final VoidCallback onOpenEditPet;
 
   @override
   Widget build(BuildContext context) {
@@ -471,11 +532,26 @@ class _OverviewSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Thông tin nhận dạng & y tế',
-                style: PetCareTypography.titleMd.copyWith(
-                  color: colors.onSurface,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Thông tin nhận dạng & y tế',
+                      style: PetCareTypography.titleMd.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onOpenEditPet,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Chỉnh sửa'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      textStyle: PetCareTypography.labelSm,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: PetCareSpacing.gutterMd),
               _InfoRow(
@@ -505,11 +581,13 @@ class _VaccineBookletSection extends StatelessWidget {
     required this.pet,
     required this.vaccines,
     required this.onOpenOcrScan,
+    required this.onOpenRecordDetail,
   });
 
   final PetProfile pet;
   final List<VaccineRecord> vaccines;
   final VoidCallback onOpenOcrScan;
+  final ValueChanged<String> onOpenRecordDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -551,12 +629,16 @@ class _VaccineBookletSection extends StatelessWidget {
             (record) {
               final metaLine = [
                 if (record.clinicName.isNotEmpty) record.clinicName,
-                if (record.vetName.isNotEmpty) 'BS. ${record.vetName}',
+                if (record.vetName.isNotEmpty)
+                  record.vetName.toLowerCase().startsWith('bs')
+                      ? record.vetName
+                      : 'BS. ${record.vetName}',
               ].join(' • ');
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
-                child: PetElevatedCard(
+                child: PetInteractiveCard(
+                  onTap: () => onOpenRecordDetail(record.id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -659,11 +741,13 @@ class _MedicalVisitsSection extends StatelessWidget {
     required this.pet,
     required this.visits,
     required this.onOpenAddVisit,
+    required this.onOpenRecordDetail,
   });
 
   final PetProfile pet;
   final List<MedicalVisit> visits;
   final VoidCallback onOpenAddVisit;
+  final ValueChanged<String> onOpenRecordDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -710,7 +794,8 @@ class _MedicalVisitsSection extends StatelessWidget {
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
-                child: PetElevatedCard(
+                child: PetInteractiveCard(
+                  onTap: () => onOpenRecordDetail(visit.id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

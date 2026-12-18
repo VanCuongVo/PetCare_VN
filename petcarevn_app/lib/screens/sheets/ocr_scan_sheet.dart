@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/auth_models.dart';
@@ -9,7 +10,6 @@ import '../../state/petcare_store.dart';
 import '../../theme/petcare_colors.dart';
 import '../../theme/petcare_tokens.dart';
 import '../../theme/petcare_typography.dart';
-import '../../utils/file_bytes_loader.dart';
 import '../../utils/vn_formatters.dart';
 import '../../widgets/pet_buttons.dart';
 import '../../widgets/pet_illustrations.dart';
@@ -21,8 +21,9 @@ typedef OcrImageSelection = ({
 });
 
 /// Interactive OCR Vaccine Booklet Scanner sheet connected directly to `PetCareVN_BE`:
-/// 1) `POST /api/pets/{petId}/medical-records/ocr-scan` (Gemini Vision OCR)
-/// 2) `POST /api/pets/{petId}/medical-records/batch` (Batch save with optional attachment)
+/// 1) Captures photo from native Camera or picks from Photo Gallery via `image_picker`
+/// 2) `POST /api/pets/{petId}/medical-records/ocr-scan` (Gemini Vision OCR)
+/// 3) `POST /api/pets/{petId}/medical-records/batch` (Batch save with photo attachment)
 class OcrScanSheet extends StatefulWidget {
   const OcrScanSheet({
     super.key,
@@ -38,16 +39,18 @@ class OcrScanSheet extends StatefulWidget {
 }
 
 class _OcrScanSheetState extends State<OcrScanSheet> {
+  final ImagePicker _picker = ImagePicker();
+
   bool _isReviewStage = false;
   bool _scanning = false;
   bool _submitting = false;
   String? _error;
   List<String> _warnings = const [];
+  double? _confidence;
   Uint8List? _attachmentBytes;
   String? _attachmentFileName;
 
   String? _selectedRecordTypeId;
-  final TextEditingController _filePathCtrl = TextEditingController();
   final TextEditingController _titleCtrl = TextEditingController();
   final TextEditingController _notesCtrl = TextEditingController();
   final TextEditingController _clinicCtrl = TextEditingController();
@@ -80,7 +83,6 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
 
   @override
   void dispose() {
-    _filePathCtrl.dispose();
     _titleCtrl.dispose();
     _notesCtrl.dispose();
     _clinicCtrl.dispose();
@@ -88,9 +90,18 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
     super.dispose();
   }
 
-  Future<void> _runOcrScan() async {
+  String _resolveMimeType(String fileName, String? reportedMime) {
+    if (reportedMime != null && reportedMime.startsWith('image/')) {
+      return reportedMime;
+    }
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  Future<void> _pickAndScan(ImageSource source) async {
     setState(() {
-      _scanning = true;
       _error = null;
       _warnings = const [];
     });
@@ -99,22 +110,29 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
       OcrImageSelection? selection;
       if (widget.onPickImage != null) {
         selection = await widget.onPickImage!();
-        if (selection == null) {
-          if (mounted) setState(() => _scanning = false);
-          return;
-        }
       } else {
-        final path = _filePathCtrl.text.trim();
-        if (path.isEmpty) {
-          setState(() {
-            _scanning = false;
-            _error =
-                'Vui lòng nhập đường dẫn tệp ảnh sổ tiêm để gửi lên Gemini OCR, hoặc chọn nhập thủ công.';
-          });
-          return;
-        }
-        selection = await loadImageFileFromPath(path);
+        final XFile? picked = await _picker.pickImage(
+          source: source,
+          imageQuality: 80,
+          maxWidth: 1280,
+        );
+        if (picked == null) return; // User cancelled camera/gallery picker
+        final bytes = await picked.readAsBytes();
+        final fileName = picked.name.isNotEmpty ? picked.name : 'vaccine_scan.jpg';
+        selection = (
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: _resolveMimeType(fileName, picked.mimeType),
+        );
       }
+
+      if (selection == null || !mounted) return;
+
+      setState(() {
+        _scanning = true;
+        _attachmentBytes = selection!.bytes;
+        _attachmentFileName = selection.fileName;
+      });
 
       final extracted = await widget.store.scanOcrAsync(
         petId: widget.store.activePetId,
@@ -124,8 +142,6 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
       );
       if (!mounted) return;
 
-      _attachmentBytes = selection.bytes;
-      _attachmentFileName = selection.fileName;
       _warnings = extracted.warnings;
 
       if (extracted.items.isNotEmpty) {
@@ -139,6 +155,14 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
         _clinicCtrl.text = first.clinicName ?? '';
         _vetCtrl.text = first.veterinarianName ?? '';
         _notesCtrl.text = first.notes ?? '';
+        _confidence = first.confidence;
+      } else {
+        _confidence = null;
+        if (_warnings.isEmpty) {
+          _warnings = const [
+            'Gemini OCR chưa tìm thấy tem vắc-xin rõ ràng trong ảnh. Bạn có thể điền bổ sung bên dưới để lưu kèm ảnh này.',
+          ];
+        }
       }
 
       setState(() {
@@ -155,7 +179,8 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
       if (!mounted) return;
       setState(() {
         _scanning = false;
-        _error = '$e';
+        _error =
+            'Không thể mở Camera hoặc Thư viện ảnh trên thiết bị này. Hãy thử chọn ảnh từ thư viện ($e).';
       });
     }
   }
@@ -164,6 +189,9 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
     setState(() {
       _error = null;
       _warnings = const [];
+      _confidence = null;
+      _attachmentBytes = null;
+      _attachmentFileName = null;
       _isReviewStage = true;
     });
   }
@@ -335,51 +363,118 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
             if (!_isReviewStage) ...[
               const PetIllustrationCard(
                 assetPath: PetCareAssets.vetClinic,
-                height: 148,
+                height: 152,
                 fullBleed: true,
                 radius: PetCareRadii.xl,
               ),
               const SizedBox(height: PetCareSpacing.gutterMd),
               Text(
-                'Tải ảnh trang tem vắc-xin lên Gemini OCR',
+                'Chụp hoặc chọn ảnh trang tem vắc-xin',
                 style: PetCareTypography.titleMd.copyWith(
                   color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Máy chủ PetCareVN_BE sẽ nhận diện mốc tiêm, phòng khám và ngày nhắc lại.',
+                'Ảnh sẽ được gửi trực tiếp lên Gemini OCR của PetCareVN_BE để tự động điền tên mũi tiêm, phòng khám và ngày hẹn nhắc lại.',
                 style: PetCareTypography.bodySm.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: PetCareSpacing.gutterMd),
-              if (widget.onPickImage == null) ...[
-                TextField(
-                  key: const Key('ocr_file_path_field'),
-                  controller: _filePathCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Đường dẫn tệp ảnh sổ tiêm (.jpg, .png, .webp)',
-                    prefixIcon: Icon(Icons.image_outlined, size: 20),
+              const SizedBox(height: PetCareSpacing.gutterLg),
+
+              if (_scanning) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: semantic.tealTint,
+                    borderRadius: PetCareRadii.lgBorder,
+                  ),
+                  child: Column(
+                    children: [
+                      const LinearProgressIndicator(minHeight: 3),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Đang phân tích ảnh sổ tiêm bằng Gemini OCR...',
+                        style: PetCareTypography.labelLg.copyWith(
+                          color: colors.primary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                PetIconLabelButton(
+                  icon: Icons.camera_alt_rounded,
+                  label: 'Chụp ảnh sổ tiêm (Camera)',
+                  expanded: true,
+                  onPressed: () => _pickAndScan(ImageSource.camera),
+                ),
+                const SizedBox(height: PetCareSpacing.gutterSm),
+                PetIconLabelButton(
+                  icon: Icons.photo_library_outlined,
+                  label: 'Chọn ảnh có sẵn từ thư viện',
+                  tonal: true,
+                  expanded: true,
+                  onPressed: () => _pickAndScan(ImageSource.gallery),
+                ),
+                const SizedBox(height: PetCareSpacing.gutterSm),
+                PetOutlinedButton(
+                  label: 'Nhập thông tin sổ tiêm thủ công',
+                  expanded: true,
+                  onPressed: _openManualEntry,
+                ),
+              ],
+            ] else ...[
+              if (_attachmentBytes != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: semantic.safeSurface,
+                    borderRadius: PetCareRadii.mdBorder,
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: PetCareRadii.smBorder,
+                        child: Image.memory(
+                          _attachmentBytes!,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _confidence != null
+                                  ? 'Đã trích xuất OCR (Độ tin cậy ${(_confidence! * 100).round()}%)'
+                                  : 'Ảnh sổ tiêm đã đính kèm',
+                              style: PetCareTypography.labelLg.copyWith(
+                                color: semantic.safeOnSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Kiểm tra lại thông tin trước khi lưu vào hồ sơ.',
+                              style: PetCareTypography.bodySm.copyWith(
+                                color: semantic.safeOnSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: PetCareSpacing.gutterMd),
               ],
-              PetIconLabelButton(
-                icon: Icons.document_scanner_rounded,
-                label: _scanning
-                    ? 'Đang phân tích bằng Gemini OCR...'
-                    : 'Chụp & nhận diện sổ tiêm',
-                expanded: true,
-                onPressed: _scanning ? null : _runOcrScan,
-              ),
-              const SizedBox(height: PetCareSpacing.gutterSm),
-              PetOutlinedButton(
-                label: 'Nhập thông tin sổ tiêm thủ công',
-                expanded: true,
-                onPressed: _scanning ? null : _openManualEntry,
-              ),
-            ] else ...[
+
               if (_warnings.isNotEmpty) ...[
                 Container(
                   width: double.infinity,

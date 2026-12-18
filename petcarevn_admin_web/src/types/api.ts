@@ -107,3 +107,38 @@ export interface SwaggerOperationSummary {
   tag: string;
   summary?: string;
 }
+
+export interface OcrConfiguration {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  hasApiKey: boolean;
+  apiKeyMasked?: string | null;
+  temperature: number;
+  confidenceThreshold: number;
+  lowConfidenceThreshold: number;
+  maxImageSizeMb: number;
+  maxItemsPerScan: number;
+  timeoutSeconds: number;
+  customPromptNotes?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface UpsertOcrConfigurationPayload {
+  name: string;
+  provider: string;
+  model: string;
+  apiKey?: string | null;
+  clearApiKey?: boolean;
+  temperature: number;
+  confidenceThreshold: number;
+  lowConfidenceThreshold: number;
+  maxImageSizeMb: number;
+  maxItemsPerScan: number;
+  timeoutSeconds: number;
+  customPromptNotes?: string | null;
+  isActive: boolean;
+}

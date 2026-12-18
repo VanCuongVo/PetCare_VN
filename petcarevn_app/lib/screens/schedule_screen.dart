@@ -11,6 +11,7 @@ import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/pet_tabs.dart';
 import '../widgets/reminder_card.dart';
+import 'sheets/medical_record_detail_sheet.dart';
 
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({
@@ -281,6 +282,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 child: ReminderCard(
                   reminder: reminder,
                   referenceDate: refDate,
+                  onTap: () => showMedicalRecordDetailSheet(
+                    context,
+                    store: widget.store,
+                    petId: reminder.petId,
+                    recordId: reminder.id,
+                  ),
                   onToggleDone: () {
                     final wasDone = reminder.isCompleted;
                     widget.store.toggleReminderCompleted(reminder.id);

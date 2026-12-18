@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<IPetShareService, PetShareService>();
         services.AddScoped<IPetService, PetService>();
         services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+        services.AddScoped<IOcrConfigurationService, OcrConfigurationService>();
         return services;
     }
 }

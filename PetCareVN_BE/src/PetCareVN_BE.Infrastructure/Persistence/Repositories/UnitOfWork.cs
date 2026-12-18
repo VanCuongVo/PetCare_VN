@@ -34,6 +34,7 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<PetSpecies> PetSpecies => Repository<PetSpecies>();
     public IGenericRepository<PetBreed> PetBreeds => Repository<PetBreed>();
     public IGenericRepository<MedicalRecordType> MedicalRecordTypes => Repository<MedicalRecordType>();
+    public IGenericRepository<OcrConfiguration> OcrConfigurations => Repository<OcrConfiguration>();
     public IPetRepository Pets => _petRepository ??= new PetRepository(_dbContext);
     public IMedicalRecordRepository MedicalRecords => _medicalRecordRepository ??= new MedicalRecordRepository(_dbContext);
     public IPetShareProfileRepository PetShareProfiles => _petShareProfileRepository ??= new PetShareProfileRepository(_dbContext);

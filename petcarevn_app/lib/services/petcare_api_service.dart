@@ -25,6 +25,7 @@ class PetCareApiService {
        );
 
   final ApiHttpHelper _http;
+  String get baseUrl => _http.baseUrl;
 
   // -------------------------------------------------------------------------
   // Catalog (`/api/pet-species`, `/api/medical-record-types`)
@@ -241,6 +242,7 @@ class PetCareApiService {
       fileBytes: bytes,
       fileName: fileName,
       mimeType: mimeType,
+      requestTimeout: const Duration(seconds: 90),
       fromData: (json) => OcrExtractDto.fromJson(json as Map<String, dynamic>),
     );
   }

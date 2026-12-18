@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<Pet> Pets => Set<Pet>();
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
     public DbSet<PetShareProfile> PetShareProfiles => Set<PetShareProfile>();
+    public DbSet<OcrConfiguration> OcrConfigurations => Set<OcrConfiguration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>PetCare VN cần quyền truy cập Camera để chụp sổ tiêm và trích xuất thông tin qua Gemini OCR.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PetCare VN cần quyền truy cập Thư viện ảnh để chọn ảnh sổ tiêm hoặc ảnh đại diện thú cưng.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

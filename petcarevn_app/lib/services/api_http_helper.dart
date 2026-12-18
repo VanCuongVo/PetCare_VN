@@ -111,6 +111,7 @@ class ApiHttpHelper {
     Uint8List? fileBytes,
     String? fileName,
     String? mimeType,
+    Duration? requestTimeout,
     T Function(dynamic json)? fromData,
   }) async {
     final uri = _buildUri(path);
@@ -138,7 +139,8 @@ class ApiHttpHelper {
     }
 
     try {
-      final streamed = await client.send(request).timeout(timeout);
+      final effectiveTimeout = requestTimeout ?? timeout;
+      final streamed = await client.send(request).timeout(effectiveTimeout);
       final response = await http.Response.fromStream(streamed);
       return parseResponse<T>(response, fromData: fromData);
     } on TimeoutException {

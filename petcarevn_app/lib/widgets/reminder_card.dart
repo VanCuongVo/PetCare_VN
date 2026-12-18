@@ -16,11 +16,13 @@ class ReminderCard extends StatelessWidget {
     required this.reminder,
     required this.referenceDate,
     required this.onToggleDone,
+    this.onTap,
   });
 
   final CareReminder reminder;
   final DateTime referenceDate;
   final VoidCallback onToggleDone;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,10 @@ class ReminderCard extends StatelessWidget {
       borderColor: !reminder.isCompleted && status == HealthStatus.urgent
           ? semantic.urgent.withValues(alpha: 0.32)
           : null,
-      child: IntrinsicHeight(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: PetCareRadii.lgBorder,
+        child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -215,6 +220,7 @@ class ReminderCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.FileProviders;
 using PetCareVN_BE.API.Extensions;
 using PetCareVN_BE.API.Middlewares;
 using PetCareVN_BE.Application;
@@ -55,8 +56,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+var wwwrootPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(wwwrootPath);
+
 app.UseCors("MobileCors");
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(wwwrootPath)
+});
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseApiResponseStatusCodePages();
 

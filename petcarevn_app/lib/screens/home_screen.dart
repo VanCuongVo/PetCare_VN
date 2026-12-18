@@ -14,8 +14,9 @@ import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/reminder_card.dart';
 import '../widgets/weight_chart.dart';
+import 'sheets/medical_record_detail_sheet.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.store,
@@ -38,7 +39,23 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onGoToSchedule;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final PageController _bannerCtrl = PageController();
+  int _bannerIndex = 0;
+
+  @override
+  void dispose() {
+    _bannerCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final store = widget.store;
+    final ownerName = widget.ownerName;
     final colors = context.colors;
     final semantic = context.semanticColors;
     final pet = store.activePetOrNull;
@@ -105,7 +122,7 @@ class HomeScreen extends StatelessWidget {
               PetIconButton(
                 icon: Icons.notifications_none_rounded,
                 tooltip: 'Thông báo nhắc lịch',
-                onPressed: onGoToSchedule,
+                onPressed: widget.onGoToSchedule,
                 badge: alertCount > 0 ? PetBadgeNumeric(count: alertCount) : null,
               ),
             ],
@@ -163,7 +180,7 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.add_rounded,
                     label: 'Thêm bé cưng đầu tiên',
                     expanded: true,
-                    onPressed: onOpenAddPet,
+                    onPressed: widget.onOpenAddPet,
                   ),
                 ],
               ),
@@ -174,20 +191,33 @@ class HomeScreen extends StatelessWidget {
               pets: store.pets,
               activePetId: store.activePetId,
               onSelectPet: store.selectPet,
-              onAddPet: onOpenAddPet,
+              onAddPet: widget.onOpenAddPet,
+            ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+
+            // Top Swipeable Brand Illustration Carousel (uses all uploaded artworks)
+            _HomeIllustrationCarousel(
+              controller: _bannerCtrl,
+              currentIndex: _bannerIndex,
+              petName: pet.name,
+              onPageChanged: (idx) => setState(() => _bannerIndex = idx),
+              onTapOcr: widget.onOpenOcrScan,
+              onTapPassport: widget.onGoToPassport,
+              onTapSchedule: widget.onGoToSchedule,
             ),
             const SizedBox(height: PetCareSpacing.gutterLg),
 
             // Warm Medical Pet Passport Hero Card (390px-safe, zero overflow)
             _PetHealthHeroCard(
               pet: pet,
+              baseUrl: store.api.baseUrl,
               referenceDate: store.now,
               overallStatus: overallStatus,
               pendingCount: pendingReminders.length,
               vaccineCount: vaccines.length,
               nextReminder:
                   pendingReminders.isEmpty ? null : pendingReminders.first,
-              onViewPassport: onGoToPassport,
+              onViewPassport: widget.onGoToPassport,
             ),
             const SizedBox(height: PetCareSpacing.gutterLg),
 
@@ -203,7 +233,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: onGoToSchedule,
+                  onPressed: widget.onGoToSchedule,
                   style: TextButton.styleFrom(
                     foregroundColor: colors.primary,
                     textStyle: PetCareTypography.labelSm,
@@ -262,6 +292,12 @@ class HomeScreen extends StatelessWidget {
                   child: ReminderCard(
                     reminder: reminder,
                     referenceDate: store.now,
+                    onTap: () => showMedicalRecordDetailSheet(
+                      context,
+                      store: store,
+                      petId: reminder.petId,
+                      recordId: reminder.id,
+                    ),
                     onToggleDone: () => _completeWithUndo(context, reminder),
                   ),
                 ),
@@ -285,7 +321,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Nhận diện tự động',
                     iconBg: semantic.tealTint,
                     iconColor: semantic.calmingTeal,
-                    onTap: onOpenOcrScan,
+                    onTap: widget.onOpenOcrScan,
                   ),
                 ),
                 const SizedBox(width: PetCareSpacing.gutterMd),
@@ -296,7 +332,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: VnFormatters.weightKg(pet.latestWeightKg),
                     iconBg: semantic.warningSurface,
                     iconColor: semantic.warmAmber,
-                    onTap: onOpenAddWeight,
+                    onTap: widget.onOpenAddWeight,
                   ),
                 ),
               ],
@@ -311,7 +347,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Vắc-xin, tẩy giun',
                     iconBg: semantic.safeSurface,
                     iconColor: semantic.safe,
-                    onTap: onOpenAddReminder,
+                    onTap: widget.onOpenAddReminder,
                   ),
                 ),
                 const SizedBox(width: PetCareSpacing.gutterMd),
@@ -322,7 +358,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: pet.passportNumber,
                     iconBg: colors.surfaceContainer,
                     iconColor: colors.primary,
-                    onTap: onGoToPassport,
+                    onTap: widget.onGoToPassport,
                   ),
                 ),
               ],
@@ -383,18 +419,6 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: PetCareSpacing.gutterLg),
-
-            // Branded Vet Clinic & Smart OCR Banner
-            PetIllustratedBanner(
-              assetPath: PetCareAssets.vetClinic,
-              fullBleedImage: true,
-              badgeText: 'SỔ TIÊM THÔNG MINH',
-              title: 'Số hóa sổ tiêm giấy bằng AI',
-              subtitle:
-                  'Chụp trang tem vắc-xin để Gemini OCR tự động trích xuất mốc hẹn.',
-              onTap: onOpenOcrScan,
-            ),
           ],
         ],
       ),
@@ -402,7 +426,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _completeWithUndo(BuildContext context, CareReminder reminder) {
-    store.toggleReminderCompleted(reminder.id);
+    widget.store.toggleReminderCompleted(reminder.id);
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
@@ -410,16 +434,215 @@ class HomeScreen extends StatelessWidget {
           content: Text('Đã ghi nhận hoàn thành "${reminder.title}".'),
           action: SnackBarAction(
             label: 'Hoàn tác',
-            onPressed: () => store.toggleReminderCompleted(reminder.id),
+            onPressed: () => widget.store.toggleReminderCompleted(reminder.id),
           ),
         ),
       );
   }
 }
 
+class _HomeIllustrationCarousel extends StatelessWidget {
+  const _HomeIllustrationCarousel({
+    required this.controller,
+    required this.currentIndex,
+    required this.petName,
+    required this.onPageChanged,
+    required this.onTapOcr,
+    required this.onTapPassport,
+    required this.onTapSchedule,
+  });
+
+  final PageController controller;
+  final int currentIndex;
+  final String petName;
+  final ValueChanged<int> onPageChanged;
+  final VoidCallback onTapOcr;
+  final VoidCallback onTapPassport;
+  final VoidCallback onTapSchedule;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final semantic = context.semanticColors;
+
+    final slides = [
+      (
+        asset: PetCareAssets.vetClinic,
+        fullBleed: true,
+        badge: 'GEMINI AI OCR',
+        title: 'Quét sổ tiêm giấy trong 3 giây',
+        subtitle: 'Tự đọc tem vắc-xin, số lô & hẹn ngày tái chủng.',
+        cta: 'Quét ngay',
+        onTap: onTapOcr,
+      ),
+      (
+        asset: PetCareAssets.homeCare,
+        fullBleed: false,
+        badge: 'HỘ CHIẾU ĐIỆN TỬ',
+        title: 'Hồ sơ sức khỏe của $petName',
+        subtitle: 'Cân nặng, dị ứng, bệnh lý nền & mã QR bác sĩ.',
+        cta: 'Xem hồ sơ',
+        onTap: onTapPassport,
+      ),
+      (
+        asset: PetCareAssets.groomingCare,
+        fullBleed: false,
+        badge: 'CHĂM SÓC ĐỊNH KỲ',
+        title: 'Không bỏ lỡ lịch tiêm & tẩy giun',
+        subtitle: 'Theo dõi hạn sắp tới và đánh dấu hoàn thành nhanh.',
+        cta: 'Xem lịch',
+        onTap: onTapSchedule,
+      ),
+    ];
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 158,
+          child: PageView.builder(
+            controller: controller,
+            itemCount: slides.length,
+            onPageChanged: onPageChanged,
+            itemBuilder: (context, index) {
+              final s = slides[index];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: Material(
+                  color: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: PetCareRadii.xlBorder,
+                    side: BorderSide(
+                      color: colors.outlineVariant.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: s.onTap,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 11,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: semantic.tealTint,
+                                    borderRadius: PetCareRadii.fullBorder,
+                                  ),
+                                  child: Text(
+                                    s.badge,
+                                    style: PetCareTypography.labelSm.copyWith(
+                                      fontSize: 10,
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  s.title,
+                                  style: PetCareTypography.titleMd.copyWith(
+                                    color: colors.onSurface,
+                                    height: 1.2,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: Text(
+                                    s.subtitle,
+                                    style: PetCareTypography.bodySm.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      s.cta,
+                                      style: PetCareTypography.labelSm.copyWith(
+                                        color: colors.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 14,
+                                      color: colors.primary,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 9,
+                          child: Container(
+                            height: double.infinity,
+                            color: s.fullBleed
+                                ? const Color(0xFFFAF3E8)
+                                : Colors.white,
+                            padding: s.fullBleed
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(6),
+                            child: Image.asset(
+                              s.asset,
+                              fit: s.fullBleed ? BoxFit.cover : BoxFit.contain,
+                              filterQuality: FilterQuality.medium,
+                              errorBuilder: (_, _, _) => Icon(
+                                Icons.pets_rounded,
+                                color: colors.primary,
+                                size: 32,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(slides.length, (i) {
+            final active = i == currentIndex;
+            return AnimatedContainer(
+              duration: PetCareMotion.stateChange,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 20 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: active ? colors.primary : colors.outlineVariant,
+                borderRadius: PetCareRadii.fullBorder,
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
 class _PetHealthHeroCard extends StatelessWidget {
   const _PetHealthHeroCard({
     required this.pet,
+    required this.baseUrl,
     required this.referenceDate,
     required this.overallStatus,
     required this.pendingCount,
@@ -429,12 +652,20 @@ class _PetHealthHeroCard extends StatelessWidget {
   });
 
   final PetProfile pet;
+  final String baseUrl;
   final DateTime referenceDate;
   final HealthStatus overallStatus;
   final int pendingCount;
   final int vaccineCount;
   final CareReminder? nextReminder;
   final VoidCallback onViewPassport;
+
+  String? get _resolvedAvatarUrl {
+    final raw = pet.avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    return '$baseUrl${raw.startsWith('/') ? raw : '/$raw'}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -473,12 +704,25 @@ class _PetHealthHeroCard extends StatelessWidget {
                     width: 1.5,
                   ),
                 ),
+                clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
-                child: Icon(
-                  pet.species.icon,
-                  size: 30,
-                  color: pet.avatarAccent,
-                ),
+                child: _resolvedAvatarUrl != null
+                    ? Image.network(
+                        _resolvedAvatarUrl!,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          pet.species.icon,
+                          size: 30,
+                          color: pet.avatarAccent,
+                        ),
+                      )
+                    : Icon(
+                        pet.species.icon,
+                        size: 30,
+                        color: pet.avatarAccent,
+                      ),
               ),
               const SizedBox(width: PetCareSpacing.gutterMd),
               Expanded(

@@ -2,10 +2,12 @@ import type {
   AuthSession,
   CatalogStatus,
   MedicalRecordType,
+  OcrConfiguration,
   PagedResponse,
   PetBreed,
   PetSpecies,
   UpsertMedicalRecordTypePayload,
+  UpsertOcrConfigurationPayload,
   UpsertPetBreedPayload,
   UpsertPetSpeciesPayload,
   UserProfile,
@@ -536,5 +538,61 @@ export const usersAdminApi = {
         body: { role },
       },
     );
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Admin OCR Configuration & Thresholds APIs (`/api/admin/ocr-configurations`)
+// ---------------------------------------------------------------------------
+
+export const ocrConfigAdminApi = {
+  async list(): Promise<OcrConfiguration[]> {
+    const res = await apiRequest<OcrConfiguration[]>(
+      '/api/admin/ocr-configurations',
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async create(
+    payload: UpsertOcrConfigurationPayload,
+  ): Promise<OcrConfiguration> {
+    const res = await apiRequest<OcrConfiguration>(
+      '/api/admin/ocr-configurations',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    return res.data!;
+  },
+
+  async update(
+    id: string,
+    payload: UpsertOcrConfigurationPayload,
+  ): Promise<OcrConfiguration> {
+    const res = await apiRequest<OcrConfiguration>(
+      `/api/admin/ocr-configurations/${id}`,
+      {
+        method: 'PUT',
+        body: payload,
+      },
+    );
+    return res.data!;
+  },
+
+  async activate(id: string): Promise<OcrConfiguration> {
+    const res = await apiRequest<OcrConfiguration>(
+      `/api/admin/ocr-configurations/${id}/activate`,
+      {
+        method: 'PATCH',
+      },
+    );
+    return res.data!;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiRequest<unknown>(`/api/admin/ocr-configurations/${id}`, {
+      method: 'DELETE',
+    });
   },
 };

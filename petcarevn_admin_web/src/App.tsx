@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   LogOut,
   PawPrint,
+  ScanLine,
   Server,
   Settings,
   ShieldCheck,
@@ -14,6 +15,7 @@ import { ToastProvider } from './components/ToastProvider';
 import { DashboardPage, type AdminTabKey } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MedicalTypesPage } from './pages/MedicalTypesPage';
+import { OcrConfigPage } from './pages/OcrConfigPage';
 import { SettingsApiPage } from './pages/SettingsApiPage';
 import { SpeciesBreedsPage } from './pages/SpeciesBreedsPage';
 import { UsersPage } from './pages/UsersPage';
@@ -78,6 +80,14 @@ function AdminPortalShell() {
           >
             <Stethoscope size={18} />
             <span>Phân loại mốc y tế</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'ocr-config' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ocr-config')}
+          >
+            <ScanLine size={18} />
+            <span>Cấu hình Quét OCR</span>
           </button>
 
           <div className="sidebar-section-label" style={{ marginTop: 14 }}>
@@ -170,6 +180,7 @@ function AdminPortalShell() {
           )}
           {activeTab === 'species-breeds' && <SpeciesBreedsPage />}
           {activeTab === 'medical-types' && <MedicalTypesPage />}
+          {activeTab === 'ocr-config' && <OcrConfigPage />}
           {activeTab === 'users' && <UsersPage />}
           {activeTab === 'settings' && <SettingsApiPage />}
         </main>
