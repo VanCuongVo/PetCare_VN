@@ -11,6 +11,9 @@ public class UnitOfWork : IUnitOfWork
 {
     private readonly AppDbContext _dbContext;
     private readonly ConcurrentDictionary<Type, object> _repositories = new();
+    private IPetRepository? _petRepository;
+    private IMedicalRecordRepository? _medicalRecordRepository;
+    private IPetShareProfileRepository? _petShareProfileRepository;
     private IDbContextTransaction? _currentTransaction;
 
     public UnitOfWork(AppDbContext dbContext)
@@ -28,6 +31,12 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<User> Users => Repository<User>();
     public IGenericRepository<RefreshToken> RefreshTokens => Repository<RefreshToken>();
     public IGenericRepository<PasswordResetOtp> PasswordResetOtps => Repository<PasswordResetOtp>();
+    public IGenericRepository<PetSpecies> PetSpecies => Repository<PetSpecies>();
+    public IGenericRepository<PetBreed> PetBreeds => Repository<PetBreed>();
+    public IGenericRepository<MedicalRecordType> MedicalRecordTypes => Repository<MedicalRecordType>();
+    public IPetRepository Pets => _petRepository ??= new PetRepository(_dbContext);
+    public IMedicalRecordRepository MedicalRecords => _medicalRecordRepository ??= new MedicalRecordRepository(_dbContext);
+    public IPetShareProfileRepository PetShareProfiles => _petShareProfileRepository ??= new PetShareProfileRepository(_dbContext);
 
     public Task<int> SaveChangesAsync(CancellationToken ct = default)
     {

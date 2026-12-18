@@ -7,6 +7,7 @@ import '../theme/petcare_tokens.dart';
 import '../theme/petcare_typography.dart';
 import '../widgets/pet_buttons.dart';
 import '../widgets/pet_cards.dart';
+import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/pet_tabs.dart';
 import '../widgets/reminder_card.dart';
@@ -43,7 +44,54 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final semantic = context.semanticColors;
-    final pet = widget.store.activePet;
+    final pet = widget.store.activePetOrNull;
+    if (pet == null) {
+      return SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            PetCareSpacing.pageMargin,
+            PetCareSpacing.gutterLg,
+            PetCareSpacing.pageMargin,
+            PetCareSpacing.bottomNavClearance,
+          ),
+          children: [
+            Text(
+              'Lịch tiêm & nhắc lịch',
+              style: PetCareTypography.headlineLg.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: PetCareSpacing.gutterLg),
+            PetElevatedCard(
+              radius: PetCareRadii.xl,
+              child: Column(
+                children: [
+                  const PetIllustrationCard(
+                    assetPath: PetCareAssets.groomingCare,
+                    height: 164,
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  Text(
+                    'Chưa có bé cưng để lập lịch tiêm',
+                    style: PetCareTypography.titleMd.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  PetIconLabelButton(
+                    icon: Icons.add_rounded,
+                    label: 'Thêm bé cưng mới',
+                    expanded: true,
+                    onPressed: widget.onOpenAddPet,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final allReminders = widget.store.activePetReminders;
     final refDate = widget.store.now;
 
@@ -185,19 +233,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             PetElevatedCard(
               child: Column(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: semantic.tealTint,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.event_available_rounded,
-                      size: 28,
-                      color: semantic.calmingTeal,
-                    ),
+                  const PetIllustrationCard(
+                    assetPath: PetCareAssets.groomingCare,
+                    height: 148,
                   ),
                   const SizedBox(height: PetCareSpacing.gutterMd),
                   Text(
@@ -261,6 +299,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ),
               ),
             ),
+          if (filtered.isNotEmpty) ...[
+            const SizedBox(height: PetCareSpacing.gutterSm),
+            PetIllustratedBanner(
+              assetPath: PetCareAssets.groomingCare,
+              badgeText: 'CHĂM SÓC ĐỊNH KỲ',
+              title: 'Chăm sóc & phòng bệnh đúng hẹn',
+              subtitle:
+                  'Thêm nhắc lịch tiêm phòng, tẩy giun và vệ sinh định kỳ cho ${pet.name}.',
+              onTap: widget.onOpenAddReminder,
+            ),
+          ],
         ],
       ),
     );

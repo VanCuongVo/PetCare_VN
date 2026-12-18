@@ -30,7 +30,7 @@ abstract final class ApiConfig {
 
   static String normalizeBaseUrl(String url) => _normalize(url);
 
-  // AuthController routes (`/api/auth`)
+  // AuthController (`/api/auth`)
   static const String register = '/api/auth/register';
   static const String login = '/api/auth/login';
   static const String googleLogin = '/api/auth/google-login';
@@ -41,6 +41,42 @@ abstract final class ApiConfig {
   static const String verifyOtp = '/api/auth/verify-otp';
   static const String resetPassword = '/api/auth/reset-password';
   static const String profile = '/api/auth/me';
+
+  // PetCatalogController (`/api/pet-species`)
+  static const String petSpecies = '/api/pet-species';
+  static String petSpeciesBreeds(String speciesId) =>
+      '/api/pet-species/$speciesId/breeds';
+
+  // MedicalRecordTypesController (`/api/medical-record-types`)
+  static const String medicalRecordTypes = '/api/medical-record-types';
+
+  // PetsController (`/api/pets`)
+  static const String pets = '/api/pets';
+  static String petById(String petId) => '/api/pets/$petId';
+  static String petStatus(String petId) => '/api/pets/$petId/status';
+  static String petAvatar(String petId) => '/api/pets/$petId/avatar';
+
+  // MedicalRecordsController (`/api/pets/{petId}/medical-records`)
+  static String medicalRecords(String petId) =>
+      '/api/pets/$petId/medical-records';
+  static String medicalRecordById(String petId, String recordId) =>
+      '/api/pets/$petId/medical-records/$recordId';
+  static String medicalRecordsOcrScan(String petId) =>
+      '/api/pets/$petId/medical-records/ocr-scan';
+  static String medicalRecordsBatch(String petId) =>
+      '/api/pets/$petId/medical-records/batch';
+  static String medicalRecordAttachment(String petId, String recordId) =>
+      '/api/pets/$petId/medical-records/$recordId/attachment';
+
+  // PetShareProfilesController (`/api/pets/{petId}/share-profile`)
+  static String petShareProfile(String petId) =>
+      '/api/pets/$petId/share-profile';
+  static String petShareProfileRegenerate(String petId) =>
+      '/api/pets/$petId/share-profile/regenerate';
+
+  // PublicPetProfilesController (`/api/public/pets/{shareToken}`)
+  static String publicPetProfile(String shareToken) =>
+      '/api/public/pets/$shareToken';
 
   static String get deviceInfo {
     if (kIsWeb) return 'PetCareVN Flutter Web';

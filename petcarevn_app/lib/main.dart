@@ -11,9 +11,25 @@ void main() {
 }
 
 class PetCareVnApp extends StatelessWidget {
-  PetCareVnApp({super.key, PetCareStore? store, AuthStore? authStore})
-    : store = store ?? PetCareStore(),
-      authStore = authStore ?? AuthStore();
+  factory PetCareVnApp({
+    Key? key,
+    PetCareStore? store,
+    AuthStore? authStore,
+  }) {
+    final resolvedAuth = authStore ?? AuthStore();
+    final resolvedStore = store ?? PetCareStore(authStore: resolvedAuth);
+    return PetCareVnApp._internal(
+      key: key,
+      store: resolvedStore,
+      authStore: resolvedAuth,
+    );
+  }
+
+  const PetCareVnApp._internal({
+    super.key,
+    required this.store,
+    required this.authStore,
+  });
 
   final PetCareStore store;
   final AuthStore authStore;
@@ -29,7 +45,7 @@ class PetCareVnApp extends StatelessWidget {
           themeMode: store.themeMode,
           theme: PetCareTheme.light(),
           darkTheme: PetCareTheme.dark(),
-          home: authStore.canAccessApp
+          home: authStore.isAuthenticated
               ? PetCareAppShell(store: store, authStore: authStore)
               : AuthScreen(authStore: authStore),
         );

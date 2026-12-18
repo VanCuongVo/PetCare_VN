@@ -17,4 +17,5 @@ public class User : BaseEntity
 
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     public ICollection<PasswordResetOtp> PasswordResetOtps { get; set; } = new List<PasswordResetOtp>();
+    public ICollection<Pet> Pets { get; set; } = new List<Pet>();
 }

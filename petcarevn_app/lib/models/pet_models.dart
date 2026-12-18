@@ -2,16 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 enum PetSpecies {
   dog,
-  cat;
+  cat,
+  other;
 
   String get label => switch (this) {
     PetSpecies.dog => 'Chó',
     PetSpecies.cat => 'Mèo',
+    PetSpecies.other => 'Khác',
   };
 
   IconData get icon => switch (this) {
     PetSpecies.dog => Icons.pets_rounded,
     PetSpecies.cat => Icons.cruelty_free_rounded,
+    PetSpecies.other => Icons.emoji_nature_rounded,
   };
 }
 
@@ -66,11 +69,10 @@ class VaccineRecord {
     required this.vaccineName,
     required this.diseaseTarget,
     required this.administeredDate,
-    required this.nextDueDate,
     required this.clinicName,
     required this.vetName,
-    required this.batchNumber,
-    this.scannedViaOcr = false,
+    required this.recordTypeCode,
+    this.nextDueDate,
   });
 
   final String id;
@@ -78,11 +80,10 @@ class VaccineRecord {
   final String vaccineName;
   final String diseaseTarget;
   final DateTime administeredDate;
-  final DateTime nextDueDate;
+  final DateTime? nextDueDate;
   final String clinicName;
   final String vetName;
-  final String batchNumber;
-  final bool scannedViaOcr;
+  final String recordTypeCode;
 }
 
 class CareReminder {
@@ -94,6 +95,7 @@ class CareReminder {
     required this.category,
     required this.dueDate,
     required this.clinicName,
+    this.recordTypeName,
     this.isCompleted = false,
     this.completedAt,
     this.doseNote,
@@ -104,11 +106,17 @@ class CareReminder {
   final String title;
   final String subtitle;
   final ReminderCategory category;
+  final String? recordTypeName;
   final DateTime dueDate;
   final String clinicName;
   final bool isCompleted;
   final DateTime? completedAt;
   final String? doseNote;
+
+  String get categoryLabel =>
+      (recordTypeName != null && recordTypeName!.trim().isNotEmpty)
+          ? recordTypeName!.trim()
+          : category.label;
 
   HealthStatus statusAt(DateTime reference) {
     if (isCompleted) return HealthStatus.safe;
@@ -131,6 +139,7 @@ class CareReminder {
       title: title,
       subtitle: subtitle,
       category: category,
+      recordTypeName: recordTypeName,
       dueDate: dueDate,
       clinicName: clinicName,
       isCompleted: isCompleted ?? this.isCompleted,
@@ -146,20 +155,20 @@ class MedicalVisit {
     required this.petId,
     required this.date,
     required this.title,
+    required this.recordTypeName,
     required this.clinicName,
     required this.vetName,
     required this.summary,
-    this.prescription,
   });
 
   final String id;
   final String petId;
   final DateTime date;
   final String title;
+  final String recordTypeName;
   final String clinicName;
   final String vetName;
   final String summary;
-  final String? prescription;
 }
 
 class PetProfile {
@@ -167,39 +176,42 @@ class PetProfile {
     required this.id,
     required this.name,
     required this.species,
+    required this.speciesName,
     required this.breed,
     required this.gender,
-    required this.birthDate,
+    required this.isBirthDateEstimated,
     required this.microchipId,
     required this.passportNumber,
     required this.isNeutered,
-    required this.coatColor,
     required this.allergies,
-    required this.primaryClinic,
-    required this.clinicPhone,
+    required this.medicalConditions,
     required this.avatarBg,
     required this.avatarAccent,
-    required this.careStreakDays,
     required this.weightHistory,
+    this.birthDate,
+    this.avatarUrl,
   });
 
   final String id;
   final String name;
   final PetSpecies species;
+  final String speciesName;
   final String breed;
   final String gender;
-  final DateTime birthDate;
+  final DateTime? birthDate;
+  final bool isBirthDateEstimated;
   final String microchipId;
   final String passportNumber;
   final bool isNeutered;
-  final String coatColor;
   final String allergies;
-  final String primaryClinic;
-  final String clinicPhone;
+  final String medicalConditions;
+  final String? avatarUrl;
   final Color avatarBg;
   final Color avatarAccent;
-  final int careStreakDays;
   final List<WeightEntry> weightHistory;
+
+  String get displaySpecies =>
+      speciesName.trim().isNotEmpty ? speciesName.trim() : species.label;
 
   double get latestWeightKg =>
       weightHistory.isEmpty ? 0.0 : weightHistory.last.weightKg;
@@ -211,26 +223,25 @@ class PetProfile {
   }
 
   PetProfile copyWith({
-    int? careStreakDays,
     List<WeightEntry>? weightHistory,
   }) {
     return PetProfile(
       id: id,
       name: name,
       species: species,
+      speciesName: speciesName,
       breed: breed,
       gender: gender,
       birthDate: birthDate,
+      isBirthDateEstimated: isBirthDateEstimated,
       microchipId: microchipId,
       passportNumber: passportNumber,
       isNeutered: isNeutered,
-      coatColor: coatColor,
       allergies: allergies,
-      primaryClinic: primaryClinic,
-      clinicPhone: clinicPhone,
+      medicalConditions: medicalConditions,
+      avatarUrl: avatarUrl,
       avatarBg: avatarBg,
       avatarAccent: avatarAccent,
-      careStreakDays: careStreakDays ?? this.careStreakDays,
       weightHistory: weightHistory ?? this.weightHistory,
     );
   }

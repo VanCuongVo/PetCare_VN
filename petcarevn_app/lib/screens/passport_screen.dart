@@ -10,6 +10,7 @@ import '../utils/vn_formatters.dart';
 import '../widgets/pet_badges.dart';
 import '../widgets/pet_buttons.dart';
 import '../widgets/pet_cards.dart';
+import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/pet_tabs.dart';
 import '../widgets/weight_chart.dart';
@@ -22,6 +23,7 @@ class PassportScreen extends StatefulWidget {
     required this.onOpenAddWeight,
     required this.onOpenAddPet,
     required this.onOpenAddVisit,
+    required this.onOpenShareProfile,
   });
 
   final PetCareStore store;
@@ -29,6 +31,7 @@ class PassportScreen extends StatefulWidget {
   final VoidCallback onOpenAddWeight;
   final VoidCallback onOpenAddPet;
   final VoidCallback onOpenAddVisit;
+  final VoidCallback onOpenShareProfile;
 
   @override
   State<PassportScreen> createState() => _PassportScreenState();
@@ -40,9 +43,66 @@ class _PassportScreenState extends State<PassportScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final pet = widget.store.activePet;
+    final pet = widget.store.activePetOrNull;
     final vaccines = widget.store.activePetVaccines;
     final visits = widget.store.activePetVisits;
+
+    if (pet == null) {
+      return SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            PetCareSpacing.pageMargin,
+            PetCareSpacing.gutterLg,
+            PetCareSpacing.pageMargin,
+            PetCareSpacing.bottomNavClearance,
+          ),
+          children: [
+            Text(
+              'Hồ sơ sức khỏe',
+              style: PetCareTypography.headlineLg.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: PetCareSpacing.gutterLg),
+            PetElevatedCard(
+              radius: PetCareRadii.xl,
+              child: Column(
+                children: [
+                  const PetIllustrationCard(
+                    assetPath: PetCareAssets.vetClinic,
+                    height: 164,
+                    fullBleed: true,
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  Text(
+                    'Chưa có hộ chiếu thú cưng nào',
+                    style: PetCareTypography.titleMd.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Thêm bé cưng để quản lý thông tin y tế, sổ tiêm và chia sẻ hộ chiếu công khai.',
+                    style: PetCareTypography.bodySm.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  PetIconLabelButton(
+                    icon: Icons.add_rounded,
+                    label: 'Thêm bé cưng mới',
+                    expanded: true,
+                    onPressed: widget.onOpenAddPet,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return SafeArea(
       bottom: false,
@@ -54,11 +114,24 @@ class _PassportScreenState extends State<PassportScreen> {
           PetCareSpacing.bottomNavClearance,
         ),
         children: [
-          Text(
-            'Hồ sơ sức khỏe',
-            style: PetCareTypography.headlineLg.copyWith(
-              color: colors.onSurface,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hồ sơ sức khỏe',
+                  style: PetCareTypography.headlineLg.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              PetIconButton(
+                icon: Icons.qr_code_2_rounded,
+                tooltip: 'Chia sẻ hộ chiếu công khai',
+                backgroundColor: colors.primaryContainer,
+                iconColor: colors.onPrimaryContainer,
+                onPressed: widget.onOpenShareProfile,
+              ),
+            ],
           ),
           const SizedBox(height: PetCareSpacing.gutterMd),
           PetSwitcherBar(
@@ -215,7 +288,9 @@ class _DigitalPassportCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'Sinh ${VnFormatters.dateFull(pet.birthDate)} • ${VnFormatters.petAge(pet.birthDate, referenceDate)}',
+                      pet.birthDate != null
+                          ? 'Sinh ${VnFormatters.dateFull(pet.birthDate!)} • ${VnFormatters.petAge(pet.birthDate!, referenceDate)}'
+                          : 'Chưa cập nhật ngày sinh',
                       style: PetCareTypography.bodySm.copyWith(
                         color: Colors.white.withValues(alpha: 0.82),
                       ),
@@ -343,7 +418,6 @@ class _OverviewSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final semantic = context.semanticColors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +466,7 @@ class _OverviewSection extends StatelessWidget {
         ),
         const SizedBox(height: PetCareSpacing.gutterMd),
 
-        // Vital details card
+        // Vital details card mapped 1-to-1 with PetDto from PetCareVN_BE
         PetElevatedCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,10 +480,8 @@ class _OverviewSection extends StatelessWidget {
               const SizedBox(height: PetCareSpacing.gutterMd),
               _InfoRow(
                 label: 'Loài / Giống',
-                value: '${pet.species.label} • ${pet.breed}',
+                value: '${pet.displaySpecies} • ${pet.breed}',
               ),
-              const Divider(height: 20),
-              _InfoRow(label: 'Màu lông', value: pet.coatColor),
               const Divider(height: 20),
               _InfoRow(
                 label: 'Triệt sản',
@@ -417,29 +489,10 @@ class _OverviewSection extends StatelessWidget {
               ),
               const Divider(height: 20),
               _InfoRow(label: 'Lưu ý dị ứng', value: pet.allergies),
+              const Divider(height: 20),
+              _InfoRow(label: 'Bệnh lý nền', value: pet.medicalConditions),
             ],
           ),
-        ),
-        const SizedBox(height: PetCareSpacing.gutterMd),
-
-        // Primary veterinary clinic (`card-interactive-2`)
-        PetMetricRowCard(
-          icon: Icons.local_hospital_rounded,
-          iconBg: semantic.tealTint,
-          iconColor: semantic.calmingTeal,
-          title: pet.primaryClinic,
-          subtitle: 'Phòng khám quen thuộc • Hotline ${pet.clinicPhone}',
-          trailing: Icon(Icons.copy_rounded, size: 18, color: colors.primary),
-          onTap: () {
-            Clipboard.setData(ClipboardData(text: pet.clinicPhone));
-            ScaffoldMessenger.of(context)
-              ..clearSnackBars()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text('Đã sao chép hotline ${pet.clinicPhone}'),
-                ),
-              );
-          },
         ),
       ],
     );
@@ -475,119 +528,125 @@ class _VaccineBookletSection extends StatelessWidget {
         const SizedBox(height: PetCareSpacing.gutterMd),
         if (vaccines.isEmpty)
           PetElevatedCard(
-            child: Text(
-              'Chưa có mũi tiêm nào được ghi nhận cho ${pet.name}. Hãy quét sổ tiêm giấy để lưu nhanh.',
-              style: PetCareTypography.bodyMd.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+            child: Column(
+              children: [
+                const PetIllustrationCard(
+                  assetPath: PetCareAssets.vetClinic,
+                  height: 146,
+                  fullBleed: true,
+                ),
+                const SizedBox(height: PetCareSpacing.gutterMd),
+                Text(
+                  'Chưa có mũi tiêm nào được ghi nhận cho ${pet.name}. Hãy quét sổ tiêm giấy để lưu nhanh.',
+                  style: PetCareTypography.bodyMd.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           )
         else
           ...vaccines.map(
-            (record) => Padding(
-              padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
-              child: PetElevatedCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: semantic.safeSurface,
-                            borderRadius: PetCareRadii.mdBorder,
-                          ),
-                          child: Icon(
-                            Icons.verified_rounded,
-                            color: semantic.safe,
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                record.vaccineName,
-                                style: PetCareTypography.titleMd.copyWith(
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              Text(
-                                record.diseaseTarget,
-                                style: PetCareTypography.bodySm.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (record.scannedViaOcr)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: semantic.tealTint,
-                              borderRadius: PetCareRadii.fullBorder,
-                            ),
-                            child: Text(
-                              'OCR',
-                              style: PetCareTypography.monoSm.copyWith(
-                                fontSize: 10.5,
-                                color: colors.primary,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: PetCareSpacing.gutterMd),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLow,
-                        borderRadius: PetCareRadii.smBorder,
-                      ),
-                      child: Row(
+            (record) {
+              final metaLine = [
+                if (record.clinicName.isNotEmpty) record.clinicName,
+                if (record.vetName.isNotEmpty) 'BS. ${record.vetName}',
+              ].join(' • ');
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
+                child: PetElevatedCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: _MiniMeta(
-                              label: 'Ngày tiêm',
-                              value: VnFormatters.dateFull(
-                                record.administeredDate,
-                              ),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: semantic.safeSurface,
+                              borderRadius: PetCareRadii.mdBorder,
+                            ),
+                            child: Icon(
+                              Icons.verified_rounded,
+                              color: semantic.safe,
+                              size: 18,
                             ),
                           ),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: _MiniMeta(
-                              label: 'Nhắc lại',
-                              value: VnFormatters.dateFull(record.nextDueDate),
-                            ),
-                          ),
-                          Expanded(
-                            child: _MiniMeta(
-                              label: 'Số lô',
-                              value: record.batchNumber,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record.vaccineName,
+                                  style: PetCareTypography.titleMd.copyWith(
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                                Text(
+                                  record.diseaseTarget,
+                                  style: PetCareTypography.bodySm.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${record.clinicName} • ${record.vetName}',
-                      style: PetCareTypography.bodySm.copyWith(
-                        color: colors.onSurfaceVariant,
+                      const SizedBox(height: PetCareSpacing.gutterMd),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          borderRadius: PetCareRadii.smBorder,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _MiniMeta(
+                                label: 'Ngày tiêm',
+                                value: VnFormatters.dateFull(
+                                  record.administeredDate,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: _MiniMeta(
+                                label: 'Nhắc lại',
+                                value: record.nextDueDate != null
+                                    ? VnFormatters.dateFull(record.nextDueDate!)
+                                    : 'Chưa hẹn',
+                              ),
+                            ),
+                            Expanded(
+                              child: _MiniMeta(
+                                label: 'Mã loại',
+                                value: record.recordTypeCode.isNotEmpty
+                                    ? record.recordTypeCode
+                                    : '—',
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      if (metaLine.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          metaLine,
+                          style: PetCareTypography.bodySm.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
       ],
     );
@@ -623,81 +682,91 @@ class _MedicalVisitsSection extends StatelessWidget {
         const SizedBox(height: PetCareSpacing.gutterMd),
         if (visits.isEmpty)
           PetElevatedCard(
-            child: Text(
-              'Chưa có lịch sử khám bệnh cho ${pet.name}.',
-              style: PetCareTypography.bodyMd.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+            child: Column(
+              children: [
+                const PetIllustrationCard(
+                  assetPath: PetCareAssets.vetClinic,
+                  height: 146,
+                  fullBleed: true,
+                ),
+                const SizedBox(height: PetCareSpacing.gutterMd),
+                Text(
+                  'Chưa có lịch sử khám bệnh cho ${pet.name}.',
+                  style: PetCareTypography.bodyMd.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           )
         else
           ...visits.map(
-            (visit) => Padding(
-              padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
-              child: PetElevatedCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          VnFormatters.dateFull(visit.date),
-                          style: PetCareTypography.monoSm.copyWith(
-                            color: colors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            visit.clinicName,
-                            style: PetCareTypography.bodySm.copyWith(
-                              color: colors.onSurfaceVariant,
+            (visit) {
+              final headerMeta = [
+                if (visit.recordTypeName.isNotEmpty) visit.recordTypeName,
+                if (visit.clinicName.isNotEmpty) visit.clinicName,
+              ].join(' • ');
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
+                child: PetElevatedCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            VnFormatters.dateFull(visit.date),
+                            style: PetCareTypography.monoSm.copyWith(
+                              color: colors.primary,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (headerMeta.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                headerMeta,
+                                style: PetCareTypography.bodySm.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        visit.title,
+                        style: PetCareTypography.titleMd.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      if (visit.summary.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          visit.summary,
+                          style: PetCareTypography.bodyMd.copyWith(
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      visit.title,
-                      style: PetCareTypography.titleMd.copyWith(
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      visit.summary,
-                      style: PetCareTypography.bodyMd.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (visit.prescription != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.semanticColors.tealTint,
-                          borderRadius: PetCareRadii.smBorder,
-                        ),
-                        child: Text(
-                          'Đơn chăm sóc: ${visit.prescription}',
+                      if (visit.vetName.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'BS. ${visit.vetName}',
                           style: PetCareTypography.bodySm.copyWith(
-                            color: colors.onSurface,
-                            fontWeight: FontWeight.w500,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
       ],
     );

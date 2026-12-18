@@ -8,6 +8,7 @@ import '../theme/petcare_typography.dart';
 import '../utils/vn_formatters.dart';
 import '../widgets/pet_buttons.dart';
 import '../widgets/pet_cards.dart';
+import '../widgets/pet_illustrations.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
@@ -17,6 +18,7 @@ class SettingsScreen extends StatelessWidget {
     required this.onOpenAddPet,
     required this.onOpenChangePassword,
     required this.onOpenServerConfig,
+    required this.onOpenShareProfile,
   });
 
   final PetCareStore store;
@@ -24,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
   final VoidCallback onOpenAddPet;
   final VoidCallback onOpenChangePassword;
   final VoidCallback onOpenServerConfig;
+  final VoidCallback onOpenShareProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -113,9 +116,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            user != null
-                                ? user.email
-                                : 'Chế độ khách • ${store.pets.length} bé cưng',
+                            user?.email ?? '',
                             style: PetCareTypography.bodySm.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
@@ -163,16 +164,6 @@ class SettingsScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (user == null) ...[
-                  const SizedBox(height: PetCareSpacing.gutterMd),
-                  PetIconLabelButton(
-                    icon: Icons.login_rounded,
-                    label: 'Đăng nhập tài khoản PetCare VN',
-                    compact: true,
-                    expanded: true,
-                    onPressed: authStore.openAuthScreen,
-                  ),
-                ],
               ],
             ),
           ),
@@ -215,6 +206,15 @@ class SettingsScreen extends StatelessWidget {
 
           // Family Pets Section
           _SectionTitle('Gia đình thú cưng (${store.pets.length})'),
+          const SizedBox(height: PetCareSpacing.gutterSm),
+          PetIllustratedBanner(
+            assetPath: PetCareAssets.homeCare,
+            badgeText: 'NGÔI NHÀ THÚ CƯNG',
+            title: 'Quản lý cả gia đình bé cưng',
+            subtitle:
+                'Lưu trữ hồ sơ sức khỏe, cân nặng và sổ tiêm cho từng bé.',
+            onTap: onOpenAddPet,
+          ),
           const SizedBox(height: PetCareSpacing.gutterSm),
           PetElevatedCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -420,18 +420,28 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: PetCareSpacing.section),
 
-          // Export Passport Summary (`card-interactive-2`)
-          const _SectionTitle('Chia sẻ với bác sĩ thú y'),
-          const SizedBox(height: PetCareSpacing.gutterSm),
-          PetMetricRowCard(
-            icon: Icons.qr_code_2_rounded,
-            iconBg: semantic.tealTint,
-            iconColor: semantic.calmingTeal,
-            title: 'Xuất tóm tắt hộ chiếu ${store.activePet.name}',
-            subtitle: 'Chia sẻ nhanh lịch sử tiêm phòng & dị ứng khi đi khám',
-            onTap: () => _showPassportExportDialog(context),
+          // Export & Share Public Passport Summary (`card-interactive-2`)
+          if (store.hasPets) ...[
+            const _SectionTitle('Chia sẻ với bác sĩ thú y'),
+            const SizedBox(height: PetCareSpacing.gutterSm),
+            PetMetricRowCard(
+              icon: Icons.qr_code_2_rounded,
+              iconBg: semantic.tealTint,
+              iconColor: semantic.calmingTeal,
+              title: 'Chia sẻ hộ chiếu ${store.activePet.name}',
+              subtitle: 'Bật link công khai & tùy chỉnh thông tin hiển thị',
+              onTap: onOpenShareProfile,
+            ),
+            const SizedBox(height: PetCareSpacing.gutterLg),
+          ],
+          const Center(
+            child: PetBrandLogoBadge(
+              width: 88,
+              height: 58,
+              radius: PetCareRadii.lg,
+            ),
           ),
-          const SizedBox(height: PetCareSpacing.gutterLg),
+          const SizedBox(height: PetCareSpacing.gutterSm),
           Center(
             child: Text(
               'PetCare VN • Hộ chiếu sức khỏe thú cưng v1.0',
@@ -482,61 +492,6 @@ class SettingsScreen extends StatelessWidget {
                 authStore.logout(logoutAllDevices: false);
               },
               child: const Text('Thiết bị này'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showPassportExportDialog(BuildContext context) {
-    final pet = store.activePet;
-    final vaccines = store.activePetVaccines;
-    showDialog<void>(
-      context: context,
-      builder: (context) {
-        final colors = context.colors;
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: PetCareRadii.xlBorder),
-          title: Text(
-            'Tóm tắt hộ chiếu ${pet.name}',
-            style: PetCareTypography.headlineMd.copyWith(
-              color: colors.onSurface,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Số hộ chiếu: ${pet.passportNumber}',
-                style: PetCareTypography.monoSm.copyWith(
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Microchip: ${pet.microchipId}',
-                style: PetCareTypography.monoSm.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const Divider(height: 20),
-              Text(
-                'Giống: ${pet.breed} (${pet.gender})\n'
-                'Cân nặng: ${VnFormatters.weightKg(pet.latestWeightKg)}\n'
-                'Dị ứng: ${pet.allergies}\n'
-                'Số mũi tiêm đã lưu: ${vaccines.length}',
-                style: PetCareTypography.bodyMd.copyWith(
-                  color: colors.onSurface,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Đóng'),
             ),
           ],
         );

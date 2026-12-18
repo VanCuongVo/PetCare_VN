@@ -10,6 +10,7 @@ import '../../theme/petcare_tokens.dart';
 import '../../theme/petcare_typography.dart';
 import '../../widgets/pet_buttons.dart';
 import '../../widgets/pet_cards.dart';
+import '../../widgets/pet_illustrations.dart';
 import '../../widgets/pet_tabs.dart';
 import 'forgot_password_sheet.dart';
 import 'server_config_sheet.dart';
@@ -256,51 +257,25 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: PetCareSpacing.gutterLg),
 
-                    // Brand emblem & welcome copy
-                    Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [semantic.calmingTeal, colors.primary],
-                            ),
-                            borderRadius: PetCareRadii.lgBorder,
-                            boxShadow: PetCareShadows.ocrFab,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.pets_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: PetCareSpacing.gutterMd),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'PetCare VN',
-                                style: PetCareTypography.headlineLg.copyWith(
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              Text(
-                                'Hộ chiếu sức khỏe & nhắc lịch tiêm cho bé cưng',
-                                style: PetCareTypography.bodySm.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    // Brand logo showcase & welcome copy
+                    const PetIllustrationCard(
+                      assetPath: PetCareAssets.logo,
+                      height: 136,
+                      radius: PetCareRadii.xl,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
                     ),
-                    const SizedBox(height: PetCareSpacing.section),
+                    const SizedBox(height: PetCareSpacing.gutterMd),
+                    Text(
+                      'Hộ chiếu sức khỏe điện tử & nhắc lịch tiêm cho bé cưng',
+                      style: PetCareTypography.bodyMd.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: PetCareSpacing.gutterLg),
 
                     // Mode switcher (`tabs-with-icon`)
                     PetIconTabs(
@@ -369,22 +344,6 @@ class _AuthScreenState extends State<AuthScreen> {
                           else
                             _buildRegisterForm(context, store),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: PetCareSpacing.gutterLg),
-
-                    // Quick guest preview button
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: store.isLoading
-                            ? null
-                            : store.continueAsGuest,
-                        icon: const Icon(Icons.explore_outlined, size: 18),
-                        label: const Text('Dùng thử nhanh không cần đăng nhập'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.onSurfaceVariant,
-                          textStyle: PetCareTypography.labelSm,
-                        ),
                       ),
                     ),
                   ],

@@ -9,15 +9,12 @@ class AuthStore extends ChangeNotifier {
   AuthStore({
     AuthApiService? apiService,
     AuthSession? initialSession,
-    bool initialGuestMode = false,
   }) : _api = apiService ?? AuthApiService(),
-       _session = initialSession,
-       _isGuestMode = initialGuestMode;
+       _session = initialSession;
 
   final AuthApiService _api;
 
   AuthSession? _session;
-  bool _isGuestMode;
   bool _isLoading = false;
   String? _errorMessage;
   Map<String, List<String>> _fieldErrors = const {};
@@ -26,16 +23,17 @@ class AuthStore extends ChangeNotifier {
   AuthSession? get session => _session;
   UserProfile? get currentUser => _session?.user;
   bool get isAuthenticated => _session != null;
-  bool get isGuestMode => _isGuestMode;
-  bool get canAccessApp => isAuthenticated || _isGuestMode;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   Map<String, List<String>> get fieldErrors => _fieldErrors;
   String get baseUrl => _api.baseUrl;
 
-  String get displayName => currentUser?.fullName.isNotEmpty == true
-      ? currentUser!.fullName
-      : 'Minh Anh';
+  String get displayName {
+    final fullName = currentUser?.fullName.trim() ?? '';
+    if (fullName.isNotEmpty) return fullName;
+    final email = currentUser?.email.trim() ?? '';
+    return email;
+  }
 
   void updateBaseUrl(String newBaseUrl) {
     final trimmed = newBaseUrl.trim();
@@ -57,18 +55,6 @@ class AuthStore extends ChangeNotifier {
     return list.first;
   }
 
-  void continueAsGuest() {
-    _isGuestMode = true;
-    clearErrors();
-    notifyListeners();
-  }
-
-  void openAuthScreen() {
-    _isGuestMode = false;
-    clearErrors();
-    notifyListeners();
-  }
-
   /// Calls `POST /api/auth/login`.
   Future<bool> login({required String email, required String password}) async {
     return _run(() async {
@@ -85,7 +71,6 @@ class AuthStore extends ChangeNotifier {
         );
       }
       _session = res.data;
-      _isGuestMode = false;
     });
   }
 
@@ -129,7 +114,6 @@ class AuthStore extends ChangeNotifier {
         );
       }
       _session = res.data;
-      _isGuestMode = false;
     });
   }
 
@@ -261,13 +245,18 @@ class AuthStore extends ChangeNotifier {
       // Clear local session even if server logout fails or token already expired.
     } finally {
       _session = null;
-      _isGuestMode = false;
       _isLoading = false;
       _errorMessage = null;
       _fieldErrors = const {};
       notifyListeners();
     }
   }
+
+  /// Runs an authenticated request; if it returns HTTP 401, attempts token
+  /// refresh via `/api/auth/refresh-token` and retries once.
+  Future<ApiResponse<T>> runAuthenticated<T>(
+    Future<ApiResponse<T>> Function(String accessToken) request,
+  ) => _executeAuthenticated(request);
 
   /// Runs an authenticated request; if it returns HTTP 401, attempts token
   /// refresh via `/api/auth/refresh-token` and retries once.

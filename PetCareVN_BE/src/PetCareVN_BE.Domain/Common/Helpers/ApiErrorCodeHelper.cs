@@ -18,6 +18,20 @@ public static class ApiErrorCodeHelper
     public const string HttpError = "HTTP_ERROR";
     public const string AppError = "APP_ERROR";
 
+    // Catalog, Pet & File errors
+    public const string SpeciesNotFound = "SPECIES_NOT_FOUND";
+    public const string BreedNotFound = "BREED_NOT_FOUND";
+    public const string MedicalRecordTypeNotFound = "MEDICAL_RECORD_TYPE_NOT_FOUND";
+    public const string CatalogInUse = "CATALOG_IN_USE";
+    public const string PetNotFound = "PET_NOT_FOUND";
+    public const string MedicalRecordNotFound = "MEDICAL_RECORD_NOT_FOUND";
+    public const string ShareProfileNotFound = "SHARE_PROFILE_NOT_FOUND";
+    public const string InvalidFileType = "INVALID_FILE_TYPE";
+    public const string FileTooLarge = "FILE_TOO_LARGE";
+    public const string OcrNoDataDetected = "OCR_NO_DATA_DETECTED";
+    public const string OcrServiceUnavailable = "OCR_SERVICE_UNAVAILABLE";
+    public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
+
     public static string ResolveByStatusCode(int statusCode) => statusCode switch
     {
         400 => BadRequest,

@@ -99,7 +99,7 @@ class ReminderCard extends StatelessWidget {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
-                                    reminder.category.label,
+                                    reminder.categoryLabel,
                                     style: PetCareTypography.labelSm.copyWith(
                                       color: colors.onSurfaceVariant,
                                     ),
@@ -156,23 +156,25 @@ class ReminderCard extends StatelessWidget {
                               color: colors.onSurface,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Icon(
-                            Icons.local_hospital_outlined,
-                            size: 13,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              reminder.clinicName,
-                              style: PetCareTypography.bodySm.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          if (reminder.clinicName.isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            Icon(
+                              Icons.local_hospital_outlined,
+                              size: 13,
+                              color: colors.onSurfaceVariant,
                             ),
-                          ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                reminder.clinicName,
+                                style: PetCareTypography.bodySm.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

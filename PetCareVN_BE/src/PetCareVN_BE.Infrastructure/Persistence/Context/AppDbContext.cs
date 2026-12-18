@@ -12,6 +12,12 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetOtp> PasswordResetOtps => Set<PasswordResetOtp>();
+    public DbSet<PetSpecies> PetSpecies => Set<PetSpecies>();
+    public DbSet<PetBreed> PetBreeds => Set<PetBreed>();
+    public DbSet<MedicalRecordType> MedicalRecordTypes => Set<MedicalRecordType>();
+    public DbSet<Pet> Pets => Set<Pet>();
+    public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
+    public DbSet<PetShareProfile> PetShareProfiles => Set<PetShareProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

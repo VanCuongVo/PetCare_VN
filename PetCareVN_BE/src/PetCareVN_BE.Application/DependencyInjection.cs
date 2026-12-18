@@ -11,6 +11,11 @@ public static class DependencyInjection
         services.AddScoped<ITokenSessionService, TokenSessionService>();
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IPetCatalogService, PetCatalogService>();
+        services.AddScoped<IMedicalRecordTypeService, MedicalRecordTypeService>();
+        services.AddScoped<IPetShareService, PetShareService>();
+        services.AddScoped<IPetService, PetService>();
+        services.AddScoped<IMedicalRecordService, MedicalRecordService>();
         return services;
     }
 }

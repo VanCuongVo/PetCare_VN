@@ -30,8 +30,14 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         return query.FirstOrDefaultAsync(predicate, ct);
     }
 
-    public Task<List<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
-        => _dbSet.Where(predicate).ToListAsync(ct);
+    public Task<List<T>> FindAsync(
+        Expression<Func<T, bool>> predicate,
+        CancellationToken ct = default,
+        params Expression<Func<T, object>>[] includes)
+    {
+        var query = includes.Aggregate(_dbSet.AsQueryable(), (current, include) => current.Include(include));
+        return query.Where(predicate).ToListAsync(ct);
+    }
 
     public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
         => _dbSet.AnyAsync(predicate, ct);

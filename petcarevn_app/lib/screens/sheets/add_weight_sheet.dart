@@ -6,7 +6,7 @@ import '../../theme/petcare_tokens.dart';
 import '../../theme/petcare_typography.dart';
 import '../../widgets/pet_buttons.dart';
 
-/// Quick modal sheet to log a pet's latest weight in kg.
+/// Quick modal sheet to log a pet's latest weight in kg (`PUT /api/pets/{petId}`).
 class AddWeightSheet extends StatefulWidget {
   const AddWeightSheet({super.key, required this.store});
 
@@ -20,12 +20,16 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
   late final TextEditingController _weightCtrl;
   final TextEditingController _noteCtrl = TextEditingController();
   String? _error;
+  bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
+    final currentWeight = widget.store.hasPets
+        ? widget.store.activePet.latestWeightKg
+        : 0.0;
     _weightCtrl = TextEditingController(
-      text: widget.store.activePet.latestWeightKg.toStringAsFixed(1),
+      text: currentWeight > 0 ? currentWeight.toStringAsFixed(1) : '',
     );
   }
 
@@ -36,24 +40,40 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final parsed = double.tryParse(_weightCtrl.text.trim().replaceAll(',', '.'));
-    if (parsed == null || parsed <= 0 || parsed > 120) {
-      setState(() => _error = 'Vui lòng nhập cân nặng hợp lệ (từ 0,1 đến 120 kg).');
+    if (parsed == null || parsed <= 0 || parsed > 150) {
+      setState(
+        () => _error = 'Vui lòng nhập cân nặng hợp lệ (từ 0,1 đến 150 kg).',
+      );
       return;
     }
-    widget.store.addWeightEntry(
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    final err = await widget.store.updatePetWeightAsync(
       petId: widget.store.activePetId,
       weightKg: parsed,
       note: _noteCtrl.text,
     );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _submitting = false;
+        _error = err;
+      });
+      return;
+    }
     Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final pet = widget.store.activePet;
+    final petName = widget.store.activePetOrNull?.name ?? 'bé cưng';
 
     return Padding(
       padding: EdgeInsets.only(
@@ -78,7 +98,7 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
           ),
           const SizedBox(height: PetCareSpacing.gutterLg),
           Text(
-            'Thêm cân nặng cho ${pet.name}',
+            'Cập nhật cân nặng cho $petName',
             style: PetCareTypography.headlineMd.copyWith(
               color: colors.onSurface,
             ),
@@ -105,14 +125,13 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
             controller: _noteCtrl,
             decoration: const InputDecoration(
               labelText: 'Ghi chú (không bắt buộc)',
-              hintText: 'Ví dụ: Sau khi đổi hạt cá hồi',
             ),
           ),
           const SizedBox(height: PetCareSpacing.gutterLg),
           PetPrimaryButton(
-            label: 'Lưu cân nặng',
+            label: _submitting ? 'Đang lưu...' : 'Lưu cân nặng',
             expanded: true,
-            onPressed: _submit,
+            onPressed: _submitting ? null : _submit,
           ),
         ],
       ),

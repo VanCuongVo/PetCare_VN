@@ -10,6 +10,12 @@ public interface IUnitOfWork : IAsyncDisposable
     IGenericRepository<User> Users { get; }
     IGenericRepository<RefreshToken> RefreshTokens { get; }
     IGenericRepository<PasswordResetOtp> PasswordResetOtps { get; }
+    IGenericRepository<PetSpecies> PetSpecies { get; }
+    IGenericRepository<PetBreed> PetBreeds { get; }
+    IGenericRepository<MedicalRecordType> MedicalRecordTypes { get; }
+    IPetRepository Pets { get; }
+    IMedicalRecordRepository MedicalRecords { get; }
+    IPetShareProfileRepository PetShareProfiles { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
     Task BeginTransactionAsync(CancellationToken ct = default);

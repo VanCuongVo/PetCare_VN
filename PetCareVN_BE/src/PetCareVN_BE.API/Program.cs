@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using PetCareVN_BE.API.Extensions;
 using PetCareVN_BE.API.Middlewares;
@@ -12,6 +13,10 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         options.SuppressMapClientErrors = true;
@@ -51,6 +56,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseCors("MobileCors");
+app.UseStaticFiles();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseApiResponseStatusCodePages();
 

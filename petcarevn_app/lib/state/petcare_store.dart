@@ -1,33 +1,128 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../models/auth_models.dart';
+import '../models/backend_models.dart';
 import '../models/pet_models.dart';
+import '../services/petcare_api_service.dart';
+import 'auth_store.dart';
 
-/// In-memory reactive store for PetCare VN pet profiles, schedules, and settings.
+/// Reactive store for PetCare VN pet profiles, medical records, schedules, and settings.
+///
+/// Syncs strictly with `PetCareVN_BE` endpoints (no hardcoded/mock demo data):
+/// - `/api/pet-species`
+/// - `/api/medical-record-types`
+/// - `/api/pets`
+/// - `/api/pets/{petId}/medical-records` (+ `/ocr-scan`, `/batch`)
+/// - `/api/pets/{petId}/share-profile`
+/// - `/api/public/pets/{token}`
 class PetCareStore extends ChangeNotifier {
-  PetCareStore({DateTime? referenceDate})
-    : _referenceDate = referenceDate ?? DateTime.now() {
-    _seedInitialData();
+  PetCareStore({
+    DateTime? referenceDate,
+    AuthStore? authStore,
+    PetCareApiService? apiService,
+  }) : _referenceDate = referenceDate ?? DateTime.now(),
+       _authStore = authStore,
+       _api = apiService ??
+           PetCareApiService(
+             baseUrlProvider:
+                 authStore != null ? () => authStore.baseUrl : null,
+           ) {
+    if (_authStore != null) {
+      _lastAuthState = _authStore.isAuthenticated;
+      _authStore.addListener(_onAuthChanged);
+      if (_authStore.isAuthenticated) {
+        syncWithBackend();
+      }
+    }
   }
 
   final DateTime _referenceDate;
+  final AuthStore? _authStore;
+  final PetCareApiService _api;
+  bool _lastAuthState = false;
+
   DateTime get now => _referenceDate;
+  PetCareApiService get api => _api;
+  bool get isBackendMode => _authStore?.isAuthenticated == true;
 
   final List<PetProfile> _pets = [];
   final List<CareReminder> _reminders = [];
   final List<VaccineRecord> _vaccines = [];
   final List<MedicalVisit> _visits = [];
 
-  late String _activePetId;
+  final Map<String, PetDto> _backendPets = {};
+  final Map<String, List<MedicalRecordDto>> _backendRecords = {};
+  final Map<String, PetShareProfileDto> _shareProfiles = {};
+  List<PetSpeciesDto> _catalogSpecies = [];
+  List<MedicalRecordTypeDto> _recordTypes = [];
+
+  String _activePetId = '';
   ThemeMode _themeMode = ThemeMode.light;
   bool _remind7DaysBefore = true;
   bool _remind3DaysBefore = true;
   bool _remindDewormingQuarterly = true;
-  int _idCounter = 100;
+  bool _isSyncing = false;
+  String? _syncError;
 
+  @override
+  void dispose() {
+    _authStore?.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    final authed = _authStore?.isAuthenticated == true;
+
+    if (authed && !_lastAuthState) {
+      _lastAuthState = true;
+      _clearAllLocalData();
+      syncWithBackend();
+      return;
+    }
+
+    if (!authed && _lastAuthState) {
+      _lastAuthState = false;
+      _clearAllLocalData();
+      notifyListeners();
+    }
+  }
+
+  void _clearAllLocalData() {
+    _backendPets.clear();
+    _backendRecords.clear();
+    _shareProfiles.clear();
+    _syncError = null;
+    _pets.clear();
+    _reminders.clear();
+    _vaccines.clear();
+    _visits.clear();
+    _activePetId = '';
+  }
+
+  bool get isSyncing => _isSyncing;
+  String? get syncError => _syncError;
+  bool get hasPets => _pets.isNotEmpty;
   List<PetProfile> get pets => List.unmodifiable(_pets);
+  List<PetSpeciesDto> get catalogSpecies => List.unmodifiable(_catalogSpecies);
+  List<MedicalRecordTypeDto> get recordTypes => List.unmodifiable(_recordTypes);
   String get activePetId => _activePetId;
-  PetProfile get activePet =>
-      _pets.firstWhere((p) => p.id == _activePetId, orElse: () => _pets.first);
+
+  PetProfile? get activePetOrNull {
+    if (_pets.isEmpty) return null;
+    return _pets.firstWhere(
+      (p) => p.id == _activePetId,
+      orElse: () => _pets.first,
+    );
+  }
+
+  PetProfile get activePet => activePetOrNull!;
+
+  PetDto? backendPetFor(String petId) => _backendPets[petId];
+  List<MedicalRecordDto> backendRecordsFor(String petId) =>
+      List.unmodifiable(_backendRecords[petId] ?? const []);
+  PetShareProfileDto? shareProfileFor(String petId) => _shareProfiles[petId];
 
   ThemeMode get themeMode => _themeMode;
   bool get remind7DaysBefore => _remind7DaysBefore;
@@ -45,7 +140,8 @@ class PetCareStore extends ChangeNotifier {
     return items;
   }
 
-  List<CareReminder> get activePetReminders => remindersFor(activePet.id);
+  List<CareReminder> get activePetReminders =>
+      hasPets ? remindersFor(activePet.id) : const [];
 
   List<CareReminder> get activePetPendingReminders =>
       activePetReminders.where((r) => !r.isCompleted).toList();
@@ -64,7 +160,8 @@ class PetCareStore extends ChangeNotifier {
     return items;
   }
 
-  List<VaccineRecord> get activePetVaccines => vaccinesFor(activePet.id);
+  List<VaccineRecord> get activePetVaccines =>
+      hasPets ? vaccinesFor(activePet.id) : const [];
 
   List<MedicalVisit> visitsFor(String petId) {
     final items = _visits.where((v) => v.petId == petId).toList();
@@ -72,7 +169,8 @@ class PetCareStore extends ChangeNotifier {
     return items;
   }
 
-  List<MedicalVisit> get activePetVisits => visitsFor(activePet.id);
+  List<MedicalVisit> get activePetVisits =>
+      hasPets ? visitsFor(activePet.id) : const [];
 
   HealthStatus activePetOverallStatus() {
     final pending = activePetPendingReminders;
@@ -85,10 +183,309 @@ class PetCareStore extends ChangeNotifier {
     return HealthStatus.safe;
   }
 
+  // -------------------------------------------------------------------------
+  // Backend Synchronization (`PetCareVN_BE`)
+  // -------------------------------------------------------------------------
+
+  /// Ensures dynamic Admin-managed catalogs (`PetSpecies`, `PetBreeds`, `MedicalRecordTypes`)
+  /// are fetched from `PetCareVN_BE`.
+  Future<void> ensureCatalogsLoaded({bool forceRefresh = false}) async {
+    if (!forceRefresh &&
+        _catalogSpecies.isNotEmpty &&
+        _recordTypes.isNotEmpty) {
+      return;
+    }
+    try {
+      final speciesRes = await _api.getActiveSpecies(includeBreeds: true);
+      _catalogSpecies = speciesRes.data ?? [];
+
+      final typesRes = await _api.getActiveMedicalRecordTypes();
+      _recordTypes = typesRes.data ?? [];
+      notifyListeners();
+    } on ApiException catch (e) {
+      _syncError = e.message;
+      notifyListeners();
+    } catch (_) {
+      // Keep empty catalog list; caller sheets display empty/error state cleanly.
+    }
+  }
+
+  Future<void> syncWithBackend() async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) return;
+
+    _isSyncing = true;
+    _syncError = null;
+    if (_backendPets.isEmpty) {
+      _pets.clear();
+      _reminders.clear();
+      _vaccines.clear();
+      _visits.clear();
+      _activePetId = '';
+    }
+    notifyListeners();
+
+    try {
+      // 1) Load public catalogs (Species + Breeds & MedicalRecordTypes)
+      final speciesRes = await _api.getActiveSpecies(includeBreeds: true);
+      _catalogSpecies = speciesRes.data ?? [];
+
+      final typesRes = await _api.getActiveMedicalRecordTypes();
+      _recordTypes = typesRes.data ?? [];
+
+      // 2) Load authenticated user's pets (`GET /api/pets?status=Active`)
+      final petsRes = await auth.runAuthenticated(
+        (token) => _api.getMyPets(accessToken: token, status: 'Active'),
+      );
+      final summaries = petsRes.data ?? [];
+
+      _backendPets.clear();
+      _pets.clear();
+      _reminders.clear();
+      _vaccines.clear();
+      _visits.clear();
+      _backendRecords.clear();
+
+      for (final summary in summaries) {
+        _backendPets[summary.id] = summary;
+        _pets.add(_mapPetDtoToProfile(summary));
+      }
+
+      if (_pets.isNotEmpty) {
+        if (!_pets.any((p) => p.id == _activePetId)) {
+          _activePetId = _pets.first.id;
+        }
+        await _loadPetDetailsAndRecords(_activePetId);
+      } else {
+        _activePetId = '';
+      }
+    } on ApiException catch (e) {
+      _syncError = e.message;
+    } catch (e) {
+      _syncError = 'Không thể đồng bộ dữ liệu từ máy chủ: $e';
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadPetDetailsAndRecords(String petId) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated || petId.isEmpty) return;
+
+    try {
+      final detailRes = await auth.runAuthenticated(
+        (token) => _api.getMyPetById(accessToken: token, petId: petId),
+      );
+      if (detailRes.data != null) {
+        final dto = detailRes.data!;
+        _backendPets[petId] = dto;
+        final idx = _pets.indexWhere((p) => p.id == petId);
+        if (idx != -1) {
+          final existingWeights = _pets[idx].weightHistory;
+          _pets[idx] = _mapPetDtoToProfile(
+            dto,
+            previousWeights: existingWeights,
+          );
+        }
+      }
+
+      final recordsRes = await auth.runAuthenticated(
+        (token) => _api.getMedicalTimeline(
+          accessToken: token,
+          petId: petId,
+          page: 1,
+          pageSize: 50,
+        ),
+      );
+      final records = recordsRes.data?.items ?? [];
+      _applyBackendRecords(petId, records);
+    } on ApiException catch (e) {
+      _syncError = e.message;
+    }
+  }
+
+  void _applyBackendRecords(String petId, List<MedicalRecordDto> records) {
+    _backendRecords[petId] = records;
+    _vaccines.removeWhere((v) => v.petId == petId);
+    _visits.removeWhere((v) => v.petId == petId);
+    _reminders.removeWhere((r) => r.petId == petId);
+
+    for (final rec in records) {
+      final category = _categoryFromRecordType(
+        rec.recordTypeCode,
+        rec.recordTypeName,
+      );
+      final clinic = rec.clinicName?.trim() ?? '';
+      final vet = rec.veterinarianName?.trim() ?? '';
+      final notes = rec.notes?.trim() ?? '';
+
+      if (category == ReminderCategory.vaccine) {
+        _vaccines.add(
+          VaccineRecord(
+            id: rec.id,
+            petId: petId,
+            vaccineName: rec.title,
+            diseaseTarget: notes.isNotEmpty ? notes : rec.recordTypeName,
+            administeredDate: rec.eventDate,
+            nextDueDate: rec.nextDueDate,
+            clinicName: clinic,
+            vetName: vet,
+            recordTypeCode: rec.recordTypeCode.toUpperCase(),
+          ),
+        );
+      } else {
+        _visits.add(
+          MedicalVisit(
+            id: rec.id,
+            petId: petId,
+            date: rec.eventDate,
+            title: rec.title,
+            recordTypeName: rec.recordTypeName,
+            clinicName: clinic,
+            vetName: vet,
+            summary: notes,
+          ),
+        );
+      }
+
+      if (rec.nextDueDate != null) {
+        _reminders.add(
+          CareReminder(
+            id: 'due_${rec.id}',
+            petId: petId,
+            title: rec.title,
+            subtitle: notes.isNotEmpty ? notes : rec.recordTypeName,
+            category: category,
+            recordTypeName: rec.recordTypeName,
+            dueDate: rec.nextDueDate!,
+            clinicName: clinic,
+            doseNote: vet.isNotEmpty ? 'BS. $vet' : null,
+          ),
+        );
+      }
+    }
+  }
+
+  static PetSpecies resolvePetSpecies(String code, String name) {
+    final normalized = '${code.toLowerCase()} ${name.toLowerCase()}';
+    if (normalized.contains('cat') || normalized.contains('mèo')) {
+      return PetSpecies.cat;
+    }
+    if (normalized.contains('dog') || normalized.contains('chó')) {
+      return PetSpecies.dog;
+    }
+    return PetSpecies.other;
+  }
+
+  PetProfile _mapPetDtoToProfile(
+    PetDto dto, {
+    List<WeightEntry>? previousWeights,
+  }) {
+    final species = resolvePetSpecies(dto.speciesCode, dto.speciesName);
+    final genderLabel = switch (dto.gender.toLowerCase()) {
+      'male' => 'Đực',
+      'female' => 'Cái',
+      _ => 'Chưa rõ',
+    };
+    final shortId = dto.id.length >= 8
+        ? dto.id.substring(0, 8).toUpperCase()
+        : dto.id.toUpperCase();
+    final weight = dto.weightKg ?? 0.0;
+
+    List<WeightEntry> weightHistory;
+    if (previousWeights != null && previousWeights.isNotEmpty) {
+      weightHistory = List<WeightEntry>.from(previousWeights);
+      if (weight > 0 &&
+          (weightHistory.last.weightKg - weight).abs() > 0.001) {
+        weightHistory.add(
+          WeightEntry(
+            id: 'w_${dto.id}_${weightHistory.length}',
+            date: dto.updatedAt ?? dto.createdAt,
+            weightKg: weight,
+          ),
+        );
+      }
+    } else {
+      weightHistory = weight > 0
+          ? [
+              WeightEntry(
+                id: 'w_${dto.id}',
+                date: dto.updatedAt ?? dto.createdAt,
+                weightKg: weight,
+              ),
+            ]
+          : const [];
+    }
+
+    final (bg, accent) = switch (species) {
+      PetSpecies.cat => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      PetSpecies.dog => (const Color(0xFFCCFBF1), const Color(0xFF00685F)),
+      PetSpecies.other => (const Color(0xFFE0E7FF), const Color(0xFF3730A3)),
+    };
+
+    return PetProfile(
+      id: dto.id,
+      name: dto.name,
+      species: species,
+      speciesName: dto.speciesName,
+      breed: dto.displayBreed.isNotEmpty ? dto.displayBreed : dto.speciesName,
+      gender: genderLabel,
+      birthDate: dto.dateOfBirth,
+      isBirthDateEstimated: dto.isBirthDateEstimated,
+      microchipId: shortId,
+      passportNumber: 'VN-PC-$shortId',
+      isNeutered: dto.isNeutered,
+      allergies: (dto.allergies != null && dto.allergies!.trim().isNotEmpty)
+          ? dto.allergies!.trim()
+          : 'Chưa ghi nhận',
+      medicalConditions:
+          (dto.medicalConditions != null &&
+              dto.medicalConditions!.trim().isNotEmpty)
+          ? dto.medicalConditions!.trim()
+          : 'Chưa ghi nhận',
+      avatarUrl: dto.avatarUrl,
+      avatarBg: bg,
+      avatarAccent: accent,
+      weightHistory: weightHistory,
+    );
+  }
+
+  ReminderCategory _categoryFromRecordType(String code, String name) {
+    final normalized = '${code.toLowerCase()} ${name.toLowerCase()}';
+    if (normalized.contains('vac') || normalized.contains('tiêm')) {
+      return ReminderCategory.vaccine;
+    }
+    if (normalized.contains('deworm') ||
+        normalized.contains('giun') ||
+        normalized.contains('ký sinh') ||
+        normalized.contains('ve')) {
+      return ReminderCategory.deworming;
+    }
+    return ReminderCategory.checkup;
+  }
+
+  String? resolveRecordTypeIdForCategory(ReminderCategory category) {
+    if (_recordTypes.isEmpty) return null;
+    for (final type in _recordTypes) {
+      if (_categoryFromRecordType(type.code, type.name) == category) {
+        return type.id;
+      }
+    }
+    return _recordTypes.first.id;
+  }
+
+  // -------------------------------------------------------------------------
+  // Selection & Settings
+  // -------------------------------------------------------------------------
+
   void selectPet(String petId) {
     if (_activePetId == petId) return;
     _activePetId = petId;
     notifyListeners();
+    if (isBackendMode) {
+      _loadPetDetailsAndRecords(petId).then((_) => notifyListeners());
+    }
   }
 
   void setThemeMode(ThemeMode mode) {
@@ -122,422 +519,331 @@ class PetCareStore extends ChangeNotifier {
       completedAt: nextCompleted ? now : null,
       clearCompletedAt: !nextCompleted,
     );
-
-    if (nextCompleted) {
-      final petIdx = _pets.indexWhere((p) => p.id == current.petId);
-      if (petIdx != -1) {
-        _pets[petIdx] = _pets[petIdx].copyWith(
-          careStreakDays: _pets[petIdx].careStreakDays + 1,
-        );
-      }
-      if (current.category == ReminderCategory.vaccine) {
-        _vaccines.add(
-          VaccineRecord(
-            id: 'vac_${_idCounter++}',
-            petId: current.petId,
-            vaccineName: current.title,
-            diseaseTarget: current.subtitle,
-            administeredDate: now,
-            nextDueDate: DateTime(now.year + 1, now.month, now.day),
-            clinicName: current.clinicName,
-            vetName: 'BS. Nguyễn Minh Thảo',
-            batchNumber: 'VN${now.year}${(now.month * 13).toString().padLeft(2, '0')}A',
-          ),
-        );
-      }
-    }
     notifyListeners();
   }
 
-  void addWeightEntry({
+  // -------------------------------------------------------------------------
+  // Backend Mutations (`PetCareVN_BE`)
+  // -------------------------------------------------------------------------
+
+  Future<String?> createPetAsync({
+    required String name,
+    required String breedId,
+    required String gender,
+    DateTime? birthDate,
+    int? estimatedAgeMonths,
+    double? weightKg,
+    bool isNeutered = false,
+    String? customBreedName,
+    String? allergies,
+    String? medicalConditions,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để tạo hồ sơ thú cưng.';
+    }
+    if (breedId.trim().isEmpty) {
+      return 'Vui lòng chọn giống từ danh mục.';
+    }
+
+    try {
+      final apiGender = switch (gender) {
+        'Đực' => 'Male',
+        'Cái' => 'Female',
+        _ => 'Unknown',
+      };
+      final res = await auth.runAuthenticated(
+        (token) => _api.createPet(
+          accessToken: token,
+          payload: CreatePetPayload(
+            name: name,
+            breedId: breedId,
+            customBreedName: customBreedName,
+            gender: apiGender,
+            dateOfBirth: birthDate,
+            estimatedAgeMonths: estimatedAgeMonths,
+            weightKg: weightKg,
+            isNeutered: isNeutered,
+            allergies: allergies,
+            medicalConditions: medicalConditions,
+          ),
+        ),
+      );
+      if (res.data != null) {
+        final dto = res.data!;
+        _backendPets[dto.id] = dto;
+        _pets.add(_mapPetDtoToProfile(dto));
+        _activePetId = dto.id;
+        notifyListeners();
+        return null;
+      }
+      return 'Máy chủ không trả về dữ liệu thú cưng.';
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> updatePetWeightAsync({
     required String petId,
     required double weightKg,
     String? note,
-  }) {
-    final idx = _pets.indexWhere((p) => p.id == petId);
-    if (idx == -1) return;
-    final pet = _pets[idx];
-    final updated = List<WeightEntry>.from(pet.weightHistory)
-      ..add(
-        WeightEntry(
-          id: 'w_${_idCounter++}',
-          date: now,
-          weightKg: weightKg,
-          note: note?.trim().isEmpty ?? true ? null : note!.trim(),
+  }) async {
+    final auth = _authStore;
+    final existing = _backendPets[petId];
+    if (auth == null || !auth.isAuthenticated || existing == null) {
+      return 'Vui lòng đăng nhập để cập nhật cân nặng lên máy chủ.';
+    }
+
+    try {
+      final res = await auth.runAuthenticated(
+        (token) => _api.updatePet(
+          accessToken: token,
+          petId: petId,
+          payload: CreatePetPayload(
+            name: existing.name,
+            breedId: existing.breedId,
+            customBreedName: existing.customBreedName,
+            gender: existing.gender,
+            dateOfBirth: existing.dateOfBirth,
+            weightKg: weightKg,
+            isNeutered: existing.isNeutered,
+            allergies: existing.allergies,
+            medicalConditions: existing.medicalConditions,
+          ),
         ),
       );
-    _pets[idx] = pet.copyWith(
-      weightHistory: updated,
-      careStreakDays: pet.careStreakDays + 1,
-    );
-    notifyListeners();
+      if (res.data != null) {
+        final dto = res.data!;
+        _backendPets[petId] = dto;
+        final idx = _pets.indexWhere((p) => p.id == petId);
+        if (idx != -1) {
+          final pet = _pets[idx];
+          final updatedWeights = List<WeightEntry>.from(pet.weightHistory)
+            ..add(
+              WeightEntry(
+                id: 'w_${dto.id}_${pet.weightHistory.length}',
+                date: dto.updatedAt ?? now,
+                weightKg: weightKg,
+                note: note?.trim().isEmpty ?? true ? null : note!.trim(),
+              ),
+            );
+          _pets[idx] = _mapPetDtoToProfile(
+            dto,
+            previousWeights: updatedWeights,
+          );
+        }
+        notifyListeners();
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
-  void addReminder({
+  Future<String?> deletePetAsync(String petId) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để xóa hồ sơ thú cưng.';
+    }
+    try {
+      await auth.runAuthenticated(
+        (token) => _api.deletePet(accessToken: token, petId: petId),
+      );
+      _backendPets.remove(petId);
+      _backendRecords.remove(petId);
+      _shareProfiles.remove(petId);
+      _pets.removeWhere((p) => p.id == petId);
+      _reminders.removeWhere((r) => r.petId == petId);
+      _vaccines.removeWhere((v) => v.petId == petId);
+      _visits.removeWhere((v) => v.petId == petId);
+      _activePetId = _pets.isNotEmpty ? _pets.first.id : '';
+      notifyListeners();
+      if (_activePetId.isNotEmpty) {
+        await _loadPetDetailsAndRecords(_activePetId);
+        notifyListeners();
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> createMedicalRecordAsync({
     required String petId,
-    required String title,
-    required String subtitle,
     required ReminderCategory category,
-    required DateTime dueDate,
-    required String clinicName,
-    String? doseNote,
-  }) {
-    _reminders.add(
-      CareReminder(
-        id: 'rem_${_idCounter++}',
-        petId: petId,
-        title: title,
-        subtitle: subtitle,
-        category: category,
-        dueDate: dueDate,
-        clinicName: clinicName,
-        doseNote: doseNote,
-      ),
-    );
-    notifyListeners();
-  }
-
-  void saveScannedVaccine({
-    required String petId,
-    required String vaccineName,
-    required String diseaseTarget,
-    required DateTime administeredDate,
-    required DateTime nextDueDate,
-    required String clinicName,
-    required String batchNumber,
-  }) {
-    _vaccines.add(
-      VaccineRecord(
-        id: 'vac_${_idCounter++}',
-        petId: petId,
-        vaccineName: vaccineName,
-        diseaseTarget: diseaseTarget,
-        administeredDate: administeredDate,
-        nextDueDate: nextDueDate,
-        clinicName: clinicName,
-        vetName: 'Xác thực từ sổ tiêm giấy',
-        batchNumber: batchNumber,
-        scannedViaOcr: true,
-      ),
-    );
-
-    _reminders.add(
-      CareReminder(
-        id: 'rem_${_idCounter++}',
-        petId: petId,
-        title: 'Nhắc mũi $vaccineName',
-        subtitle: diseaseTarget,
-        category: ReminderCategory.vaccine,
-        dueDate: nextDueDate,
-        clinicName: clinicName,
-        doseNote: 'Tạo tự động từ quét sổ tiêm • Lô $batchNumber',
-      ),
-    );
-    notifyListeners();
-  }
-
-  void addMedicalVisit({
-    required String petId,
     required String title,
-    required String clinicName,
-    required String vetName,
-    required String summary,
-    String? prescription,
-  }) {
-    _visits.add(
-      MedicalVisit(
-        id: 'vis_${_idCounter++}',
+    required DateTime eventDate,
+    DateTime? nextDueDate,
+    String? clinicName,
+    String? veterinarianName,
+    String? notes,
+    String? recordTypeId,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để lưu hồ sơ y tế.';
+    }
+    if (_recordTypes.isEmpty) {
+      await ensureCatalogsLoaded(forceRefresh: true);
+    }
+    final resolvedTypeId =
+        recordTypeId ?? resolveRecordTypeIdForCategory(category);
+    if (resolvedTypeId == null || resolvedTypeId.isEmpty) {
+      return 'Không tìm thấy danh mục phân loại mốc y tế trên máy chủ.';
+    }
+
+    try {
+      await auth.runAuthenticated(
+        (token) => _api.createMedicalRecord(
+          accessToken: token,
+          petId: petId,
+          payload: CreateMedicalRecordPayload(
+            recordTypeId: resolvedTypeId,
+            title: title,
+            eventDate: eventDate,
+            nextDueDate: nextDueDate,
+            clinicName: clinicName,
+            veterinarianName: veterinarianName,
+            notes: notes,
+          ),
+        ),
+      );
+      await _loadPetDetailsAndRecords(petId);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> deleteMedicalRecordAsync({
+    required String petId,
+    required String recordId,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Vui lòng đăng nhập để xóa mốc y tế.';
+    }
+    try {
+      await auth.runAuthenticated(
+        (token) => _api.deleteMedicalRecord(
+          accessToken: token,
+          petId: petId,
+          recordId: recordId,
+        ),
+      );
+      await _loadPetDetailsAndRecords(petId);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<OcrExtractDto> scanOcrAsync({
+    required String petId,
+    required Uint8List imageBytes,
+    required String fileName,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      throw const ApiException(
+        message: 'Cần đăng nhập để sử dụng Gemini OCR trên máy chủ.',
+      );
+    }
+    final res = await auth.runAuthenticated(
+      (token) => _api.scanMedicalRecordOcr(
+        accessToken: token,
         petId: petId,
-        date: now,
-        title: title,
-        clinicName: clinicName,
-        vetName: vetName,
-        summary: summary,
-        prescription:
-            prescription?.trim().isEmpty ?? true ? null : prescription!.trim(),
+        bytes: imageBytes,
+        fileName: fileName,
+        mimeType: mimeType,
       ),
     );
-    notifyListeners();
+    return res.data ?? const OcrExtractDto();
   }
 
-  void addPet({
-    required String name,
-    required PetSpecies species,
-    required String breed,
-    required String gender,
-    required DateTime birthDate,
-    required double weightKg,
-    required String coatColor,
-    required bool isNeutered,
-  }) {
-    final id = 'pet_${_idCounter++}';
-    final serial = (_idCounter * 17).toString().padLeft(4, '0');
-    final newPet = PetProfile(
-      id: id,
-      name: name,
-      species: species,
-      breed: breed,
-      gender: gender,
-      birthDate: birthDate,
-      microchipId: '90021500482$serial',
-      passportNumber: 'VN-PC-${now.year}-$serial',
-      isNeutered: isNeutered,
-      coatColor: coatColor,
-      allergies: 'Chưa ghi nhận dị ứng',
-      primaryClinic: 'Phòng khám Thú y PetPro Q.3',
-      clinicPhone: '028 3930 8866',
-      avatarBg: species == PetSpecies.dog
-          ? const Color(0xFFCCFBF1)
-          : const Color(0xFFFEF3C7),
-      avatarAccent: species == PetSpecies.dog
-          ? const Color(0xFF00685F)
-          : const Color(0xFFB45309),
-      careStreakDays: 1,
-      weightHistory: [
-        WeightEntry(
-          id: 'w_${_idCounter++}',
-          date: now,
-          weightKg: weightKg,
-          note: 'Cân nặng lúc tạo hộ chiếu',
+  Future<String?> batchSaveMedicalRecordsAsync({
+    required String petId,
+    required List<CreateMedicalRecordPayload> items,
+    Uint8List? attachmentBytes,
+    String? attachmentFileName,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) {
+      return 'Cần đăng nhập để lưu hồ sơ lên máy chủ.';
+    }
+    try {
+      await auth.runAuthenticated(
+        (token) => _api.batchCreateMedicalRecords(
+          accessToken: token,
+          petId: petId,
+          items: items,
+          attachmentBytes: attachmentBytes,
+          attachmentFileName: attachmentFileName,
         ),
-      ],
-    );
-    _pets.add(newPet);
-    _activePetId = id;
-    notifyListeners();
+      );
+      await _loadPetDetailsAndRecords(petId);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
-  void _seedInitialData() {
-    final today = DateTime(now.year, now.month, now.day);
+  // -------------------------------------------------------------------------
+  // Pet Share Profile & Public Profile APIs
+  // -------------------------------------------------------------------------
 
-    final milo = PetProfile(
-      id: 'pet_milo',
-      name: 'Milo',
-      species: PetSpecies.dog,
-      breed: 'Pembroke Welsh Corgi',
-      gender: 'Đực',
-      birthDate: DateTime(today.year - 2, today.month - 3, 14),
-      microchipId: '900215004829104',
-      passportNumber: 'VN-PC-2024-0891',
-      isNeutered: true,
-      coatColor: 'Vàng trắng (Pembroke)',
-      allergies: 'Dị ứng nhẹ thịt gà công nghiệp',
-      primaryClinic: 'Phòng khám Thú y PetPro Q.3',
-      clinicPhone: '028 3930 8866',
-      avatarBg: const Color(0xFFCCFBF1),
-      avatarAccent: const Color(0xFF00685F),
-      careStreakDays: 14,
-      weightHistory: [
-        WeightEntry(
-          id: 'w_1',
-          date: today.subtract(const Duration(days: 150)),
-          weightKg: 10.6,
-          note: 'Khám định kỳ đầu năm',
-        ),
-        WeightEntry(
-          id: 'w_2',
-          date: today.subtract(const Duration(days: 112)),
-          weightKg: 10.9,
-        ),
-        WeightEntry(
-          id: 'w_3',
-          date: today.subtract(const Duration(days: 78)),
-          weightKg: 11.2,
-        ),
-        WeightEntry(
-          id: 'w_4',
-          date: today.subtract(const Duration(days: 40)),
-          weightKg: 11.6,
-          note: 'Hơi tăng cân, giảm hạt buổi tối',
-        ),
-        WeightEntry(
-          id: 'w_5',
-          date: today.subtract(const Duration(days: 10)),
-          weightKg: 11.4,
-          note: 'Cân nặng lý tưởng',
-        ),
-      ],
+  Future<PetShareProfileDto?> loadShareProfileAsync(String petId) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) return null;
+    final res = await auth.runAuthenticated(
+      (token) => _api.getShareProfile(accessToken: token, petId: petId),
     );
+    if (res.data != null) {
+      _shareProfiles[petId] = res.data!;
+      notifyListeners();
+    }
+    return res.data;
+  }
 
-    final mochi = PetProfile(
-      id: 'pet_mochi',
-      name: 'Mochi',
-      species: PetSpecies.cat,
-      breed: 'Mèo Anh lông ngắn (BSH)',
-      gender: 'Cái',
-      birthDate: DateTime(today.year - 1, today.month - 5, 22),
-      microchipId: '900215004917338',
-      passportNumber: 'VN-PC-2025-0412',
-      isNeutered: true,
-      coatColor: 'Xám xanh (Blue)',
-      allergies: 'Không có dị ứng đã biết',
-      primaryClinic: 'Bệnh viện Thú y Sài Gòn Pet',
-      clinicPhone: '028 3512 4999',
-      avatarBg: const Color(0xFFFEF3C7),
-      avatarAccent: const Color(0xFFB45309),
-      careStreakDays: 9,
-      weightHistory: [
-        WeightEntry(
-          id: 'w_m1',
-          date: today.subtract(const Duration(days: 120)),
-          weightKg: 3.6,
-        ),
-        WeightEntry(
-          id: 'w_m2',
-          date: today.subtract(const Duration(days: 84)),
-          weightKg: 3.9,
-        ),
-        WeightEntry(
-          id: 'w_m3',
-          date: today.subtract(const Duration(days: 45)),
-          weightKg: 4.1,
-        ),
-        WeightEntry(
-          id: 'w_m4',
-          date: today.subtract(const Duration(days: 8)),
-          weightKg: 4.2,
-          note: 'Ăn pate đều, lông mượt',
-        ),
-      ],
+  Future<PetShareProfileDto?> updateShareProfileAsync({
+    required String petId,
+    required UpdatePetShareProfilePayload payload,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) return null;
+    final res = await auth.runAuthenticated(
+      (token) => _api.upsertShareProfile(
+        accessToken: token,
+        petId: petId,
+        payload: payload,
+      ),
     );
+    if (res.data != null) {
+      _shareProfiles[petId] = res.data!;
+      notifyListeners();
+    }
+    return res.data;
+  }
 
-    _pets.addAll([milo, mochi]);
-    _activePetId = milo.id;
+  Future<PetShareProfileDto?> regenerateShareTokenAsync(String petId) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) return null;
+    final res = await auth.runAuthenticated(
+      (token) => _api.regenerateShareToken(accessToken: token, petId: petId),
+    );
+    if (res.data != null) {
+      _shareProfiles[petId] = res.data!;
+      notifyListeners();
+    }
+    return res.data;
+  }
 
-    _reminders.addAll([
-      CareReminder(
-        id: 'rem_1',
-        petId: milo.id,
-        title: 'Tiêm nhắc lại vắc-xin 7 bệnh',
-        subtitle: 'Care, Parvo, Viêm gan, Ho cũi, Lepto (Vanguard Plus 5/L4)',
-        category: ReminderCategory.vaccine,
-        dueDate: today.add(const Duration(days: 3)),
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        doseNote: 'Mũi nhắc thường niên • Mang theo sổ tiêm giấy',
-      ),
-      CareReminder(
-        id: 'rem_2',
-        petId: milo.id,
-        title: 'Tẩy giun định kỳ & phòng ve rận',
-        subtitle: 'NexGard Spectra (7,5 – 15 kg) • 1 viên nhai',
-        category: ReminderCategory.deworming,
-        dueDate: today,
-        clinicName: 'Chăm sóc tại nhà',
-        doseNote: 'Cho bé ăn sau bữa sáng 30 phút',
-      ),
-      CareReminder(
-        id: 'rem_3',
-        petId: milo.id,
-        title: 'Tiêm phòng Dại (Rabisin)',
-        subtitle: 'Vắc-xin phòng dại bắt buộc hằng năm',
-        category: ReminderCategory.vaccine,
-        dueDate: today.add(const Duration(days: 42)),
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        doseNote: 'Cấp giấy chứng nhận tiêm phòng',
-      ),
-      CareReminder(
-        id: 'rem_4',
-        petId: milo.id,
-        title: 'Khám răng miệng & lấy cao răng',
-        subtitle: 'Kiểm tra nướu và vệ sinh tai định kỳ',
-        category: ReminderCategory.checkup,
-        dueDate: today.subtract(const Duration(days: 28)),
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        isCompleted: true,
-        completedAt: today.subtract(const Duration(days: 28)),
-      ),
-      CareReminder(
-        id: 'rem_5',
-        petId: mochi.id,
-        title: 'Tiêm vắc-xin 4 bệnh mèo (Purevax RCPCh)',
-        subtitle: 'Giảm bạch cầu, Viêm mũi khí quản, Calici, Chlamydia',
-        category: ReminderCategory.vaccine,
-        dueDate: today.subtract(const Duration(days: 2)),
-        clinicName: 'Bệnh viện Thú y Sài Gòn Pet',
-        doseNote: 'Nên đặt lịch sớm trong tuần này',
-      ),
-      CareReminder(
-        id: 'rem_6',
-        petId: mochi.id,
-        title: 'Nhỏ gáy tẩy giun & rận tai',
-        subtitle: 'Revolution Plus cho mèo 2,5 – 5 kg',
-        category: ReminderCategory.deworming,
-        dueDate: today.add(const Duration(days: 12)),
-        clinicName: 'Chăm sóc tại nhà',
-        doseNote: 'Không tắm cho bé trong 48 giờ sau khi nhỏ',
-      ),
-    ]);
-
-    _vaccines.addAll([
-      VaccineRecord(
-        id: 'vac_1',
-        petId: milo.id,
-        vaccineName: 'Vanguard Plus 5/L4 (7 bệnh)',
-        diseaseTarget: 'Carre, Parvo, Viêm gan, Phó cúm, Lepto',
-        administeredDate: today.subtract(const Duration(days: 362)),
-        nextDueDate: today.add(const Duration(days: 3)),
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        vetName: 'BS. Nguyễn Minh Thảo',
-        batchNumber: 'ZO-2025-8841B',
-        scannedViaOcr: true,
-      ),
-      VaccineRecord(
-        id: 'vac_2',
-        petId: milo.id,
-        vaccineName: 'Rabisin (Phòng Dại)',
-        diseaseTarget: 'Virus dại (Rabies)',
-        administeredDate: today.subtract(const Duration(days: 323)),
-        nextDueDate: today.add(const Duration(days: 42)),
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        vetName: 'BS. Trần Quốc Hưng',
-        batchNumber: 'BI-2025-3190R',
-      ),
-      VaccineRecord(
-        id: 'vac_3',
-        petId: mochi.id,
-        vaccineName: 'Purevax RCPCh (4 bệnh mèo)',
-        diseaseTarget: 'Giảm bạch cầu, Calici, Herpes, Chlamydia',
-        administeredDate: today.subtract(const Duration(days: 367)),
-        nextDueDate: today.subtract(const Duration(days: 2)),
-        clinicName: 'Bệnh viện Thú y Sài Gòn Pet',
-        vetName: 'BS. Lê Hoàng Yến',
-        batchNumber: 'PV-2025-5402C',
-        scannedViaOcr: true,
-      ),
-    ]);
-
-    _visits.addAll([
-      MedicalVisit(
-        id: 'vis_1',
-        petId: milo.id,
-        date: today.subtract(const Duration(days: 28)),
-        title: 'Khám sức khỏe tổng quát & răng miệng',
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        vetName: 'BS. Nguyễn Minh Thảo',
-        summary:
-            'Tim phổi ổn định, nhiệt độ 38,5°C. Nướu hồng hào, đã vệ sinh cao răng nhẹ ở hàm dưới.',
-        prescription: 'Gel đánh răng enzym Virbac (3 lần/tuần)',
-      ),
-      MedicalVisit(
-        id: 'vis_2',
-        petId: milo.id,
-        date: today.subtract(const Duration(days: 112)),
-        title: 'Kiểm tra da dị ứng nhẹ',
-        clinicName: 'Phòng khám Thú y PetPro Q.3',
-        vetName: 'BS. Trần Quốc Hưng',
-        summary:
-            'Mẩn đỏ nhẹ vùng bụng sau khi đổi thức ăn vị gà. Khuyến nghị chuyển sang đạm cá hồi.',
-        prescription: 'Dầu cá hồi Omega-3 (1 bơm/ngày trong 30 ngày)',
-      ),
-      MedicalVisit(
-        id: 'vis_3',
-        petId: mochi.id,
-        date: today.subtract(const Duration(days: 60)),
-        title: 'Tái khám sau triệt sản',
-        clinicName: 'Bệnh viện Thú y Sài Gòn Pet',
-        vetName: 'BS. Lê Hoàng Yến',
-        summary: 'Vết mổ liền hoàn toàn, bé ăn uống và vận động bình thường.',
-      ),
-    ]);
+  Future<PublicPetProfileDto?> loadPublicProfileAsync(String shareToken) async {
+    final res = await _api.getPublicPetProfile(shareToken);
+    return res.data;
   }
 }

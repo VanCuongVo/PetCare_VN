@@ -19,6 +19,7 @@ using PetCareVN_BE.Infrastructure.ExternalServices;
 using PetCareVN_BE.Infrastructure.Identity;
 using PetCareVN_BE.Infrastructure.Persistence.Context;
 using PetCareVN_BE.Infrastructure.Persistence.Repositories;
+using PetCareVN_BE.Infrastructure.Services;
 
 namespace PetCareVN_BE.Infrastructure;
 
@@ -44,6 +45,8 @@ public static class DependencyInjection
         services.Configure<FirebaseSettings>(configuration.GetSection(FirebaseSettings.SectionName));
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
         services.Configure<RedisSettings>(configuration.GetSection(RedisSettings.SectionName));
+        services.Configure<StorageSettings>(configuration.GetSection(StorageSettings.SectionName));
+        services.Configure<GeminiSettings>(configuration.GetSection(GeminiSettings.SectionName));
 
         var redisSettings = configuration.GetSection(RedisSettings.SectionName).Get<RedisSettings>() ?? new RedisSettings();
         services.AddStackExchangeRedisCache(options =>
@@ -150,7 +153,24 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IPetRepository, PetRepository>();
+        services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+        services.AddScoped<IPetShareProfileRepository, PetShareProfileRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddScoped<ICacheService, RedisCacheService>();
+        services.AddScoped<IRateLimitService, RedisRateLimitService>();
+        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
+        var geminiSettings = configuration.GetSection(GeminiSettings.SectionName).Get<GeminiSettings>() ?? new GeminiSettings();
+        services.AddHttpClient<IMedicalOcrService, GeminiOcrService>(client =>
+        {
+            var baseUrl = string.IsNullOrWhiteSpace(geminiSettings.BaseUrl)
+                ? "https://generativelanguage.googleapis.com/"
+                : geminiSettings.BaseUrl;
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(Math.Clamp(geminiSettings.TimeoutSeconds, 10, 90));
+        });
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ITokenBlacklistService, RedisTokenBlacklistService>();

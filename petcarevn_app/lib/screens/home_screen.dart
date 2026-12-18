@@ -10,6 +10,7 @@ import '../utils/vn_formatters.dart';
 import '../widgets/pet_badges.dart';
 import '../widgets/pet_buttons.dart';
 import '../widgets/pet_cards.dart';
+import '../widgets/pet_illustrations.dart';
 import '../widgets/pet_switcher.dart';
 import '../widgets/reminder_card.dart';
 import '../widgets/weight_chart.dart';
@@ -18,7 +19,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.store,
-    this.ownerName = 'Minh Anh',
+    required this.ownerName,
     required this.onOpenOcrScan,
     required this.onOpenAddWeight,
     required this.onOpenAddReminder,
@@ -40,7 +41,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final semantic = context.semanticColors;
-    final pet = store.activePet;
+    final pet = store.activePetOrNull;
     final pendingReminders = store.activePetPendingReminders;
     final vaccines = store.activePetVaccines;
     final overallStatus = store.activePetOverallStatus();
@@ -56,19 +57,25 @@ class HomeScreen extends StatelessWidget {
           PetCareSpacing.bottomNavClearance,
         ),
         children: [
-          // Header greeting + date + notification badge
+          // Header brand badge + greeting + date + sync & notification badges
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              const PetBrandLogoBadge(width: 54, height: 46),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${VnFormatters.greetingForHour(store.now.hour)}, $ownerName',
+                      ownerName.trim().isNotEmpty
+                          ? '${VnFormatters.greetingForHour(store.now.hour)}, ${ownerName.trim()}'
+                          : VnFormatters.greetingForHour(store.now.hour),
                       style: PetCareTypography.bodySm.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -87,6 +94,14 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (store.isBackendMode) ...[
+                PetIconButton(
+                  icon: Icons.sync_rounded,
+                  tooltip: 'Đồng bộ từ máy chủ PetCareVN_BE',
+                  onPressed: store.isSyncing ? null : store.syncWithBackend,
+                ),
+                const SizedBox(width: 8),
+              ],
               PetIconButton(
                 icon: Icons.notifications_none_rounded,
                 tooltip: 'Thông báo nhắc lịch',
@@ -97,195 +112,139 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: PetCareSpacing.gutterLg),
 
-          // Pet switcher pills
-          PetSwitcherBar(
-            pets: store.pets,
-            activePetId: store.activePetId,
-            onSelectPet: store.selectPet,
-            onAddPet: onOpenAddPet,
-          ),
-          const SizedBox(height: PetCareSpacing.gutterLg),
+          if (store.isSyncing) ...[
+            const LinearProgressIndicator(minHeight: 2),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+          ],
 
-          // Warm Medical Pet Passport Hero Card (390px-safe, zero overflow)
-          _PetHealthHeroCard(
-            pet: pet,
-            referenceDate: store.now,
-            overallStatus: overallStatus,
-            pendingCount: pendingReminders.length,
-            vaccineCount: vaccines.length,
-            nextReminder: pendingReminders.isEmpty ? null : pendingReminders.first,
-            onViewPassport: onGoToPassport,
-          ),
-          const SizedBox(height: PetCareSpacing.gutterMd),
-
-          // Warm Amber Care Streak Banner (Duolingo-inspired encouragement)
-          _CareStreakBanner(
-            petName: pet.name,
-            streakDays: pet.careStreakDays,
-            onLogWeight: onOpenAddWeight,
-          ),
-          const SizedBox(height: PetCareSpacing.section),
-
-          // Upcoming reminders section (Apple Health priority first)
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Lịch tiêm sắp tới',
-                  style: PetCareTypography.headlineMd.copyWith(
-                    color: colors.onSurface,
-                  ),
+          if (store.syncError != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: semantic.urgentSurface,
+                borderRadius: PetCareRadii.mdBorder,
+              ),
+              child: Text(
+                store.syncError!,
+                style: PetCareTypography.bodySm.copyWith(
+                  color: semantic.urgentOnSurface,
                 ),
               ),
-              TextButton(
-                onPressed: onGoToSchedule,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.primary,
-                  textStyle: PetCareTypography.labelSm,
-                ),
-                child: const Text('Xem tất cả'),
-              ),
-            ],
-          ),
-          const SizedBox(height: PetCareSpacing.gutterSm),
-          if (pendingReminders.isEmpty)
+            ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+          ],
+
+          if (pet == null) ...[
             PetElevatedCard(
-              child: Row(
+              radius: PetCareRadii.xl,
+              child: Column(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: semantic.safeSurface,
-                      borderRadius: PetCareRadii.mdBorder,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.verified_rounded,
-                      color: semantic.safe,
-                      size: 24,
+                  const PetIllustrationCard(
+                    assetPath: PetCareAssets.homeCare,
+                    height: 168,
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  Text(
+                    'Chưa có bé cưng nào',
+                    style: PetCareTypography.headlineMd.copyWith(
+                      color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(width: PetCareSpacing.gutterMd),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${pet.name} đã hoàn thành mọi lịch nhắc!',
-                          style: PetCareTypography.titleMd.copyWith(
-                            color: colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tất cả mũi tiêm và lịch tẩy giun đều đã được cập nhật.',
-                          style: PetCareTypography.bodySm.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tạo hộ chiếu thú cưng đầu tiên để theo dõi lịch tiêm phòng, cân nặng và chia sẻ với bác sĩ thú y.',
+                    style: PetCareTypography.bodySm.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterLg),
+                  PetIconLabelButton(
+                    icon: Icons.add_rounded,
+                    label: 'Thêm bé cưng đầu tiên',
+                    expanded: true,
+                    onPressed: onOpenAddPet,
                   ),
                 ],
               ),
-            )
-          else
-            ...pendingReminders.take(2).map(
-              (reminder) => Padding(
-                padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
-                child: ReminderCard(
-                  reminder: reminder,
-                  referenceDate: store.now,
-                  onToggleDone: () => _completeWithUndo(context, reminder),
-                ),
-              ),
             ),
-          const SizedBox(height: PetCareSpacing.gutterMd),
-
-          // Quick actions 2x2 grid (`card-action`)
-          Text(
-            'Thao tác nhanh',
-            style: PetCareTypography.headlineMd.copyWith(
-              color: colors.onSurface,
+          ] else ...[
+            // Pet switcher pills
+            PetSwitcherBar(
+              pets: store.pets,
+              activePetId: store.activePetId,
+              onSelectPet: store.selectPet,
+              onAddPet: onOpenAddPet,
             ),
-          ),
-          const SizedBox(height: PetCareSpacing.gutterMd),
-          Row(
-            children: [
-              Expanded(
-                child: PetActionCard(
-                  icon: Icons.document_scanner_rounded,
-                  title: 'Quét sổ tiêm',
-                  subtitle: 'Nhận diện tự động',
-                  iconBg: semantic.tealTint,
-                  iconColor: semantic.calmingTeal,
-                  onTap: onOpenOcrScan,
-                ),
-              ),
-              const SizedBox(width: PetCareSpacing.gutterMd),
-              Expanded(
-                child: PetActionCard(
-                  icon: Icons.monitor_weight_outlined,
-                  title: 'Thêm cân nặng',
-                  subtitle: VnFormatters.weightKg(pet.latestWeightKg),
-                  iconBg: semantic.warningSurface,
-                  iconColor: semantic.warmAmber,
-                  onTap: onOpenAddWeight,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: PetCareSpacing.gutterMd),
-          Row(
-            children: [
-              Expanded(
-                child: PetActionCard(
-                  icon: Icons.notification_add_outlined,
-                  title: 'Thêm nhắc lịch',
-                  subtitle: 'Vắc-xin, tẩy giun',
-                  iconBg: semantic.safeSurface,
-                  iconColor: semantic.safe,
-                  onTap: onOpenAddReminder,
-                ),
-              ),
-              const SizedBox(width: PetCareSpacing.gutterMd),
-              Expanded(
-                child: PetActionCard(
-                  icon: Icons.badge_outlined,
-                  title: 'Hộ chiếu bé',
-                  subtitle: pet.passportNumber,
-                  iconBg: colors.surfaceContainer,
-                  iconColor: colors.primary,
-                  onTap: onGoToPassport,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: PetCareSpacing.section),
+            const SizedBox(height: PetCareSpacing.gutterLg),
 
-          // Weight Trend Card
-          PetElevatedCard(
-            radius: PetCareRadii.xl,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // Warm Medical Pet Passport Hero Card (390px-safe, zero overflow)
+            _PetHealthHeroCard(
+              pet: pet,
+              referenceDate: store.now,
+              overallStatus: overallStatus,
+              pendingCount: pendingReminders.length,
+              vaccineCount: vaccines.length,
+              nextReminder:
+                  pendingReminders.isEmpty ? null : pendingReminders.first,
+              onViewPassport: onGoToPassport,
+            ),
+            const SizedBox(height: PetCareSpacing.gutterLg),
+
+            // Upcoming reminders section (Apple Health priority first)
+            Row(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Expanded(
+                  child: Text(
+                    'Lịch tiêm sắp tới',
+                    style: PetCareTypography.headlineMd.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onGoToSchedule,
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    textStyle: PetCareTypography.labelSm,
+                  ),
+                  child: const Text('Xem tất cả'),
+                ),
+              ],
+            ),
+            const SizedBox(height: PetCareSpacing.gutterSm),
+            if (pendingReminders.isEmpty)
+              PetElevatedCard(
+                child: Row(
                   children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: semantic.safeSurface,
+                        borderRadius: PetCareRadii.mdBorder,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.verified_rounded,
+                        color: semantic.safe,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: PetCareSpacing.gutterMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Biểu đồ cân nặng',
+                            '${pet.name} đã hoàn thành mọi lịch nhắc!',
                             style: PetCareTypography.titleMd.copyWith(
                               color: colors.onSurface,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Theo dõi thể trạng của ${pet.name}',
+                            'Tất cả mũi tiêm và lịch tẩy giun đều đã được cập nhật.',
                             style: PetCareTypography.bodySm.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
@@ -293,31 +252,150 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          VnFormatters.weightKg(pet.latestWeightKg),
-                          style: PetCareTypography.headlineMd.copyWith(
-                            color: colors.primary,
-                          ),
-                        ),
-                        if (pet.weightDeltaKg != null)
-                          Text(
-                            '${VnFormatters.weightDelta(pet.weightDeltaKg!)} gần đây',
-                            style: PetCareTypography.bodySm.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
                   ],
                 ),
-                const SizedBox(height: PetCareSpacing.gutterMd),
-                PetWeightChart(entries: pet.weightHistory, height: 132),
+              )
+            else
+              ...pendingReminders.take(2).map(
+                (reminder) => Padding(
+                  padding: const EdgeInsets.only(bottom: PetCareSpacing.gutterMd),
+                  child: ReminderCard(
+                    reminder: reminder,
+                    referenceDate: store.now,
+                    onToggleDone: () => _completeWithUndo(context, reminder),
+                  ),
+                ),
+              ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+
+            // Quick actions 2x2 grid (`card-action`)
+            Text(
+              'Thao tác nhanh',
+              style: PetCareTypography.headlineMd.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+            Row(
+              children: [
+                Expanded(
+                  child: PetActionCard(
+                    icon: Icons.document_scanner_rounded,
+                    title: 'Quét sổ tiêm',
+                    subtitle: 'Nhận diện tự động',
+                    iconBg: semantic.tealTint,
+                    iconColor: semantic.calmingTeal,
+                    onTap: onOpenOcrScan,
+                  ),
+                ),
+                const SizedBox(width: PetCareSpacing.gutterMd),
+                Expanded(
+                  child: PetActionCard(
+                    icon: Icons.monitor_weight_outlined,
+                    title: 'Thêm cân nặng',
+                    subtitle: VnFormatters.weightKg(pet.latestWeightKg),
+                    iconBg: semantic.warningSurface,
+                    iconColor: semantic.warmAmber,
+                    onTap: onOpenAddWeight,
+                  ),
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+            Row(
+              children: [
+                Expanded(
+                  child: PetActionCard(
+                    icon: Icons.notification_add_outlined,
+                    title: 'Thêm nhắc lịch',
+                    subtitle: 'Vắc-xin, tẩy giun',
+                    iconBg: semantic.safeSurface,
+                    iconColor: semantic.safe,
+                    onTap: onOpenAddReminder,
+                  ),
+                ),
+                const SizedBox(width: PetCareSpacing.gutterMd),
+                Expanded(
+                  child: PetActionCard(
+                    icon: Icons.badge_outlined,
+                    title: 'Hộ chiếu bé',
+                    subtitle: pet.passportNumber,
+                    iconBg: colors.surfaceContainer,
+                    iconColor: colors.primary,
+                    onTap: onGoToPassport,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: PetCareSpacing.section),
+
+            // Weight Trend Card
+            PetElevatedCard(
+              radius: PetCareRadii.xl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Biểu đồ cân nặng',
+                              style: PetCareTypography.titleMd.copyWith(
+                                color: colors.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Theo dõi thể trạng của ${pet.name}',
+                              style: PetCareTypography.bodySm.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            VnFormatters.weightKg(pet.latestWeightKg),
+                            style: PetCareTypography.headlineMd.copyWith(
+                              color: colors.primary,
+                            ),
+                          ),
+                          if (pet.weightDeltaKg != null)
+                            Text(
+                              '${VnFormatters.weightDelta(pet.weightDeltaKg!)} gần đây',
+                              style: PetCareTypography.bodySm.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: PetCareSpacing.gutterMd),
+                  PetWeightChart(entries: pet.weightHistory, height: 132),
+                ],
+              ),
+            ),
+            const SizedBox(height: PetCareSpacing.gutterLg),
+
+            // Branded Vet Clinic & Smart OCR Banner
+            PetIllustratedBanner(
+              assetPath: PetCareAssets.vetClinic,
+              fullBleedImage: true,
+              badgeText: 'SỔ TIÊM THÔNG MINH',
+              title: 'Số hóa sổ tiêm giấy bằng AI',
+              subtitle:
+                  'Chụp trang tem vắc-xin để Gemini OCR tự động trích xuất mốc hẹn.',
+              onTap: onOpenOcrScan,
+            ),
+          ],
         ],
       ),
     );
@@ -436,7 +514,9 @@ class _PetHealthHeroCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      VnFormatters.petAge(pet.birthDate, referenceDate),
+                      pet.birthDate != null
+                          ? VnFormatters.petAge(pet.birthDate!, referenceDate)
+                          : 'Chưa cập nhật ngày sinh',
                       style: PetCareTypography.bodySm.copyWith(
                         color: colors.outline,
                       ),
@@ -595,121 +675,6 @@ class _HeroMetric extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ],
-    );
-  }
-}
-
-class _CareStreakBanner extends StatelessWidget {
-  const _CareStreakBanner({
-    required this.petName,
-    required this.streakDays,
-    required this.onLogWeight,
-  });
-
-  final String petName;
-  final int streakDays;
-  final VoidCallback onLogWeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
-    const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: semantic.warningSurface,
-        borderRadius: PetCareRadii.lgBorder,
-        border: Border.all(color: semantic.warmAmber.withValues(alpha: 0.28)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: semantic.warmAmber.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.local_fire_department_rounded,
-                  color: semantic.warmAmber,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: PetCareSpacing.gutterMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Chuỗi chăm sóc $streakDays ngày',
-                      style: PetCareTypography.labelLg.copyWith(
-                        color: semantic.warningOnSurface,
-                      ),
-                    ),
-                    Text(
-                      'Bạn đang theo dõi sức khỏe $petName rất đều đặn.',
-                      style: PetCareTypography.bodySm.copyWith(
-                        color: semantic.warningOnSurface.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: onLogWeight,
-                style: TextButton.styleFrom(
-                  foregroundColor: semantic.warningOnSurface,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  textStyle: PetCareTypography.labelSm,
-                ),
-                child: const Text('Ghi nhanh'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(days.length, (i) {
-              final completed = i < 6;
-              return Column(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: completed
-                          ? semantic.warmAmber
-                          : semantic.warmAmber.withValues(alpha: 0.16),
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      completed ? Icons.check_rounded : Icons.circle_outlined,
-                      size: completed ? 15 : 12,
-                      color: completed
-                          ? Colors.white
-                          : semantic.warningOnSurface.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    days[i],
-                    style: PetCareTypography.labelSm.copyWith(
-                      fontSize: 10.5,
-                      color: semantic.warningOnSurface.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ],
-              );
-            }),
-          ),
-        ],
-      ),
     );
   }
 }

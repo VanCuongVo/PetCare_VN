@@ -11,7 +11,10 @@ public interface IGenericRepository<T> where T : BaseEntity
         Expression<Func<T, bool>> predicate,
         CancellationToken ct = default,
         params Expression<Func<T, object>>[] includes);
-    Task<List<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default);
+    Task<List<T>> FindAsync(
+        Expression<Func<T, bool>> predicate,
+        CancellationToken ct = default,
+        params Expression<Func<T, object>>[] includes);
     Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default);
     Task AddAsync(T entity, CancellationToken ct = default);
     void Update(T entity);

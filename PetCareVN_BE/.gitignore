@@ -368,6 +368,7 @@ src/PetCareVN_BE.API/appsettings.Development.json
 src/PetCareVN_BE.API/appsettings.Example.json
 src/PetCareVN_BE.API/appsettings.Local.json
 src/PetCareVN_BE.API/firebase-adminsdk.json
+src/PetCareVN_BE.API/wwwroot/uploads/
 appsettings.Local.json
 .env
 .env.*

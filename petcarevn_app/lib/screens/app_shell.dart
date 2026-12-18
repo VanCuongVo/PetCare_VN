@@ -17,6 +17,7 @@ import 'sheets/add_reminder_sheet.dart';
 import 'sheets/add_visit_sheet.dart';
 import 'sheets/add_weight_sheet.dart';
 import 'sheets/ocr_scan_sheet.dart';
+import 'sheets/share_profile_sheet.dart';
 
 /// Root mobile-first shell with fixed 4-tab bottom bar and central floating OCR scan button.
 class PetCareAppShell extends StatefulWidget {
@@ -42,6 +43,10 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
   );
 
   Future<void> _openOcrScan() async {
+    if (!widget.store.hasPets) {
+      _promptAddPetFirst();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -62,6 +67,10 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
   }
 
   Future<void> _openAddWeight() async {
+    if (!widget.store.hasPets) {
+      _promptAddPetFirst();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -82,6 +91,10 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
   }
 
   Future<void> _openAddReminder() async {
+    if (!widget.store.hasPets) {
+      _promptAddPetFirst();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -118,6 +131,10 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
   }
 
   Future<void> _openAddVisit() async {
+    if (!widget.store.hasPets) {
+      _promptAddPetFirst();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -131,6 +148,30 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
           const SnackBar(content: Text('Đã lưu ghi chú khám bệnh mới.')),
         );
     }
+  }
+
+  Future<void> _openShareProfile() async {
+    if (!widget.store.hasPets) {
+      _promptAddPetFirst();
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      sheetAnimationStyle: _sheetAnimation,
+      builder: (_) => ShareProfileSheet(store: widget.store),
+    );
+  }
+
+  void _promptAddPetFirst() {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Hãy thêm bé cưng đầu tiên trước khi thực hiện thao tác này.'),
+        ),
+      );
+    _openAddPet();
   }
 
   Future<void> _openChangePassword() async {
@@ -203,6 +244,7 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
                         onOpenAddWeight: _openAddWeight,
                         onOpenAddPet: _openAddPet,
                         onOpenAddVisit: _openAddVisit,
+                        onOpenShareProfile: _openShareProfile,
                       ),
                       ScheduleScreen(
                         store: widget.store,
@@ -216,6 +258,7 @@ class _PetCareAppShellState extends State<PetCareAppShell> {
                         onOpenAddPet: _openAddPet,
                         onOpenChangePassword: _openChangePassword,
                         onOpenServerConfig: _openServerConfig,
+                        onOpenShareProfile: _openShareProfile,
                       ),
                     ],
                   ),
