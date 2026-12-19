@@ -431,6 +431,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
+          persist: false,
           content: Text('Đã ghi nhận hoàn thành "${reminder.title}".'),
           action: SnackBarAction(
             label: 'Hoàn tác',

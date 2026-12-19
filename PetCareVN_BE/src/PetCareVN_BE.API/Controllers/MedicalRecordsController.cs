@@ -158,6 +158,19 @@ public class MedicalRecordsController : BaseApiController
         return FromApiResponse(response);
     }
 
+    [HttpPatch("{recordId:guid}/toggle-complete")]
+    [ProducesResponseType(typeof(ApiResponse<MedicalRecordResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ToggleComplete(
+        Guid petId,
+        Guid recordId,
+        CancellationToken ct = default)
+    {
+        var userId = User.GetUserId();
+        var response = await _medicalRecordService.ToggleCompleteAsync(userId, petId, recordId, ct);
+        return FromApiResponse(response);
+    }
+
     [HttpPut("{recordId:guid}")]
     [ProducesResponseType(typeof(ApiResponse<MedicalRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]

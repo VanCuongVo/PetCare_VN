@@ -42,6 +42,12 @@ public class MedicalRecordConfiguration : IEntityTypeConfiguration<MedicalRecord
         builder.Property(x => x.AttachmentUrl)
             .HasMaxLength(500);
 
+        builder.Property(x => x.IsCompleted)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.CompletedAt);
+
         builder.Property(x => x.Status)
             .IsRequired()
             .HasConversion<string>()

@@ -18,6 +18,8 @@ public class MedicalRecordResponse
     public string? VeterinarianName { get; set; }
     public string? Notes { get; set; }
     public string? AttachmentUrl { get; set; }
+    public bool IsCompleted { get; set; }
+    public DateTime? CompletedAt { get; set; }
     public RecordStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

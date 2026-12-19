@@ -142,3 +142,24 @@ export interface UpsertOcrConfigurationPayload {
   customPromptNotes?: string | null;
   isActive: boolean;
 }
+
+export interface OcrDocumentCategory {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  isAllowed: boolean;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface UpsertOcrDocumentCategoryPayload {
+  code: string;
+  name: string;
+  description?: string | null;
+  isAllowed: boolean;
+  displayOrder: number;
+  isActive: boolean;
+}

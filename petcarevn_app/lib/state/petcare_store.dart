@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/auth_models.dart';
 import '../models/backend_models.dart';
 import '../models/pet_models.dart';
 import '../services/petcare_api_service.dart';
+import '../services/reminder_notification_service.dart';
 import 'auth_store.dart';
 
 /// Reactive store for PetCare VN pet profiles, medical records, schedules, and settings.
@@ -29,6 +32,7 @@ class PetCareStore extends ChangeNotifier {
              baseUrlProvider:
                  authStore != null ? () => authStore.baseUrl : null,
            ) {
+    unawaited(_loadReminderPreferences());
     if (_authStore != null) {
       _lastAuthState = _authStore.isAuthenticated;
       _authStore.addListener(_onAuthChanged);
@@ -58,11 +62,18 @@ class PetCareStore extends ChangeNotifier {
   List<PetSpeciesDto> _catalogSpecies = [];
   List<MedicalRecordTypeDto> _recordTypes = [];
 
+  static const String _prefRemind7Days = 'petcare_remind_7_days';
+  static const String _prefRemind3Days = 'petcare_remind_3_days';
+  static const String _prefDewormingQuarterly =
+      'petcare_deworming_quarterly';
+
   String _activePetId = '';
   ThemeMode _themeMode = ThemeMode.light;
   bool _remind7DaysBefore = true;
   bool _remind3DaysBefore = true;
   bool _remindDewormingQuarterly = true;
+  int _scheduledNotificationCount = 0;
+  final Set<String> _autoRepeatedReminderIds = {};
   bool _isSyncing = false;
   String? _syncError;
 
@@ -137,6 +148,7 @@ class PetCareStore extends ChangeNotifier {
   bool get remind7DaysBefore => _remind7DaysBefore;
   bool get remind3DaysBefore => _remind3DaysBefore;
   bool get remindDewormingQuarterly => _remindDewormingQuarterly;
+  int get scheduledNotificationCount => _scheduledNotificationCount;
 
   List<CareReminder> remindersFor(String petId) {
     final items = _reminders.where((r) => r.petId == petId).toList();
@@ -309,6 +321,7 @@ class PetCareStore extends ChangeNotifier {
       );
       final records = recordsRes.data?.items ?? [];
       _applyBackendRecords(petId, records);
+      unawaited(rescheduleReminderNotifications());
     } on ApiException catch (e) {
       _syncError = e.message;
     }
@@ -373,6 +386,8 @@ class PetCareStore extends ChangeNotifier {
             dueDate: rec.nextDueDate!,
             clinicName: clinic,
             doseNote: formattedVet,
+            isCompleted: rec.isCompleted,
+            completedAt: rec.completedAt,
           ),
         );
       }
@@ -506,19 +521,68 @@ class PetCareStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _loadReminderPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _remind7DaysBefore = prefs.getBool(_prefRemind7Days) ?? true;
+      _remind3DaysBefore = prefs.getBool(_prefRemind3Days) ?? true;
+      _remindDewormingQuarterly =
+          prefs.getBool(_prefDewormingQuarterly) ?? true;
+      notifyListeners();
+      unawaited(rescheduleReminderNotifications());
+    } catch (_) {
+      // Ignore in widget tests / unsupported environments.
+    }
+  }
+
+  Future<void> _persistBool(String key, bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(key, value);
+    } catch (_) {
+      // Ignore in widget tests / unsupported environments.
+    }
+  }
+
+  Future<int> rescheduleReminderNotifications() async {
+    final count = await ReminderNotificationService.instance.syncReminders(
+      reminders: _reminders,
+      pets: _pets,
+      remind7DaysBefore: _remind7DaysBefore,
+      remind3DaysBefore: _remind3DaysBefore,
+    );
+    if (_scheduledNotificationCount != count) {
+      _scheduledNotificationCount = count;
+      notifyListeners();
+    }
+    return count;
+  }
+
+  Future<bool> sendTestNotification() async {
+    final count = await rescheduleReminderNotifications();
+    return ReminderNotificationService.instance.showTestNotification(
+      scheduledCount: count,
+    );
+  }
+
   void setRemind7DaysBefore(bool value) {
     _remind7DaysBefore = value;
     notifyListeners();
+    unawaited(_persistBool(_prefRemind7Days, value));
+    unawaited(rescheduleReminderNotifications());
   }
 
   void setRemind3DaysBefore(bool value) {
     _remind3DaysBefore = value;
     notifyListeners();
+    unawaited(_persistBool(_prefRemind3Days, value));
+    unawaited(rescheduleReminderNotifications());
   }
 
   void setRemindDewormingQuarterly(bool value) {
     _remindDewormingQuarterly = value;
     notifyListeners();
+    unawaited(_persistBool(_prefDewormingQuarterly, value));
   }
 
   void toggleReminderCompleted(String reminderId) {
@@ -532,6 +596,114 @@ class PetCareStore extends ChangeNotifier {
       clearCompletedAt: !nextCompleted,
     );
     notifyListeners();
+    unawaited(rescheduleReminderNotifications());
+
+    if (isBackendMode) {
+      final rawRecordId = reminderId.startsWith('due_')
+          ? reminderId.substring(4)
+          : reminderId;
+      if (!rawRecordId.startsWith('auto_deworm_')) {
+        unawaited(_persistToggleCompleteOnBackend(
+          petId: current.petId,
+          recordId: rawRecordId,
+          reminderId: reminderId,
+          previous: current,
+        ));
+      }
+    }
+
+    if (nextCompleted &&
+        _remindDewormingQuarterly &&
+        current.category == ReminderCategory.deworming &&
+        !_autoRepeatedReminderIds.contains(reminderId)) {
+      _autoRepeatedReminderIds.add(reminderId);
+      unawaited(_scheduleNextQuarterlyDeworming(current));
+    }
+  }
+
+  Future<void> _persistToggleCompleteOnBackend({
+    required String petId,
+    required String recordId,
+    required String reminderId,
+    required CareReminder previous,
+  }) async {
+    final auth = _authStore;
+    if (auth == null || !auth.isAuthenticated) return;
+    try {
+      final res = await auth.runAuthenticated(
+        (token) => _api.toggleMedicalRecordComplete(
+          accessToken: token,
+          petId: petId,
+          recordId: recordId,
+        ),
+      );
+      final updatedDto = res.data;
+      if (updatedDto != null) {
+        final list = _backendRecords[petId];
+        if (list != null) {
+          final dtoIdx = list.indexWhere((r) => r.id == updatedDto.id);
+          if (dtoIdx != -1) {
+            list[dtoIdx] = updatedDto;
+          }
+        }
+        final remIdx = _reminders.indexWhere((r) => r.id == reminderId);
+        if (remIdx != -1) {
+          _reminders[remIdx] = _reminders[remIdx].copyWith(
+            isCompleted: updatedDto.isCompleted,
+            completedAt: updatedDto.completedAt,
+            clearCompletedAt: !updatedDto.isCompleted,
+          );
+          notifyListeners();
+        }
+      }
+    } catch (_) {
+      // Revert optimistic update if backend call fails.
+      final remIdx = _reminders.indexWhere((r) => r.id == reminderId);
+      if (remIdx != -1) {
+        _reminders[remIdx] = previous;
+        notifyListeners();
+        unawaited(rescheduleReminderNotifications());
+      }
+    }
+  }
+
+  Future<void> _scheduleNextQuarterlyDeworming(CareReminder completed) async {
+    final baseDate = DateTime(now.year, now.month, now.day);
+    final nextDue = DateTime(baseDate.year, baseDate.month + 3, baseDate.day);
+
+    if (isBackendMode) {
+      final typeId = resolveRecordTypeIdForCategory(ReminderCategory.deworming);
+      if (typeId != null && typeId.isNotEmpty) {
+        final err = await createMedicalRecordAsync(
+          petId: completed.petId,
+          recordTypeId: typeId,
+          category: ReminderCategory.deworming,
+          title: completed.title,
+          eventDate: baseDate,
+          nextDueDate: nextDue,
+          clinicName: completed.clinicName.isEmpty ? null : completed.clinicName,
+          notes: 'Tự động lặp lịch tẩy giun định kỳ (3 tháng).',
+        );
+        if (err == null) {
+          return;
+        }
+      }
+    }
+
+    _reminders.add(
+      CareReminder(
+        id: 'auto_deworm_${completed.id}_${nextDue.millisecondsSinceEpoch}',
+        petId: completed.petId,
+        title: completed.title,
+        subtitle: 'Tự động lặp lịch tẩy giun định kỳ (3 tháng).',
+        category: ReminderCategory.deworming,
+        recordTypeName: completed.recordTypeName,
+        dueDate: nextDue,
+        clinicName: completed.clinicName,
+      ),
+    );
+    notifyListeners();
+    unawaited(rescheduleReminderNotifications());
   }
 
   // -------------------------------------------------------------------------

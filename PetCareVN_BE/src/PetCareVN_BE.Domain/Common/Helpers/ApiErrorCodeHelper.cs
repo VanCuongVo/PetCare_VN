@@ -29,6 +29,7 @@ public static class ApiErrorCodeHelper
     public const string InvalidFileType = "INVALID_FILE_TYPE";
     public const string FileTooLarge = "FILE_TOO_LARGE";
     public const string OcrNoDataDetected = "OCR_NO_DATA_DETECTED";
+    public const string OcrInvalidDocumentType = "OCR_INVALID_DOCUMENT_TYPE";
     public const string OcrServiceUnavailable = "OCR_SERVICE_UNAVAILABLE";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
 

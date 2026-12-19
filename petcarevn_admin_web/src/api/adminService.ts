@@ -3,11 +3,13 @@ import type {
   CatalogStatus,
   MedicalRecordType,
   OcrConfiguration,
+  OcrDocumentCategory,
   PagedResponse,
   PetBreed,
   PetSpecies,
   UpsertMedicalRecordTypePayload,
   UpsertOcrConfigurationPayload,
+  UpsertOcrDocumentCategoryPayload,
   UpsertPetBreedPayload,
   UpsertPetSpeciesPayload,
   UserProfile,
@@ -592,6 +594,72 @@ export const ocrConfigAdminApi = {
 
   async delete(id: string): Promise<void> {
     await apiRequest<unknown>(`/api/admin/ocr-configurations/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Admin OCR Document Categories APIs (`/api/admin/ocr-document-categories`)
+// ---------------------------------------------------------------------------
+
+export const ocrDocCategoriesAdminApi = {
+  async list(): Promise<OcrDocumentCategory[]> {
+    const res = await apiRequest<OcrDocumentCategory[]>(
+      '/api/admin/ocr-document-categories',
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async create(
+    payload: UpsertOcrDocumentCategoryPayload,
+  ): Promise<OcrDocumentCategory> {
+    const res = await apiRequest<OcrDocumentCategory>(
+      '/api/admin/ocr-document-categories',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    return res.data!;
+  },
+
+  async update(
+    id: string,
+    payload: UpsertOcrDocumentCategoryPayload,
+  ): Promise<OcrDocumentCategory> {
+    const res = await apiRequest<OcrDocumentCategory>(
+      `/api/admin/ocr-document-categories/${id}`,
+      {
+        method: 'PUT',
+        body: payload,
+      },
+    );
+    return res.data!;
+  },
+
+  async toggleActive(id: string): Promise<OcrDocumentCategory> {
+    const res = await apiRequest<OcrDocumentCategory>(
+      `/api/admin/ocr-document-categories/${id}/toggle-active`,
+      {
+        method: 'PATCH',
+      },
+    );
+    return res.data!;
+  },
+
+  async toggleAllowed(id: string): Promise<OcrDocumentCategory> {
+    const res = await apiRequest<OcrDocumentCategory>(
+      `/api/admin/ocr-document-categories/${id}/toggle-allowed`,
+      {
+        method: 'PATCH',
+      },
+    );
+    return res.data!;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiRequest<unknown>(`/api/admin/ocr-document-categories/${id}`, {
       method: 'DELETE',
     });
   },

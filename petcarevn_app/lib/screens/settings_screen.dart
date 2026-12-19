@@ -359,6 +359,48 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (store.scheduledNotificationCount > 0) ...[
+                        Text(
+                          'Đang lên lịch ${store.scheduledNotificationCount} thông báo trên thiết bị',
+                          style: PetCareTypography.bodySm.copyWith(
+                            color: semantic.calmingTeal,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      PetIconLabelButton(
+                        icon: Icons.notifications_active_outlined,
+                        label: 'Gửi thông báo thử ngay',
+                        tonal: true,
+                        expanded: true,
+                        compact: true,
+                        onPressed: () async {
+                          final ok = await store.sendTestNotification();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context)
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Đã gửi thông báo thử! Kiểm tra thanh thông báo của máy.'
+                                      : 'Thiết bị chưa cấp quyền hoặc không hỗ trợ thông báo cục bộ.',
+                                ),
+                              ),
+                            );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

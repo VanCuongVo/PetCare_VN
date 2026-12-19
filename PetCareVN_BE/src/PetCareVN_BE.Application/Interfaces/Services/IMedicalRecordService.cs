@@ -57,6 +57,12 @@ public interface IMedicalRecordService
         string contentType,
         CancellationToken ct = default);
 
+    Task<ApiResponse<MedicalRecordResponse>> ToggleCompleteAsync(
+        Guid userId,
+        Guid petId,
+        Guid recordId,
+        CancellationToken ct = default);
+
     Task<ApiResponse> DeleteAsync(
         Guid userId,
         Guid petId,

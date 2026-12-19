@@ -14,6 +14,8 @@ public class MedicalRecord : BaseEntity
     public string? VeterinarianName { get; set; }
     public string? Notes { get; set; }
     public string? AttachmentUrl { get; set; }
+    public bool IsCompleted { get; set; } = false;
+    public DateTime? CompletedAt { get; set; }
     public RecordStatus Status { get; set; } = RecordStatus.Active;
     public DateTime? DeletedAt { get; set; }
 

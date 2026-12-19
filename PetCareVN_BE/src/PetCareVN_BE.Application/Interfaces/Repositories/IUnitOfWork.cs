@@ -14,6 +14,7 @@ public interface IUnitOfWork : IAsyncDisposable
     IGenericRepository<PetBreed> PetBreeds { get; }
     IGenericRepository<MedicalRecordType> MedicalRecordTypes { get; }
     IGenericRepository<OcrConfiguration> OcrConfigurations { get; }
+    IGenericRepository<OcrDocumentCategory> OcrDocumentCategories { get; }
     IPetRepository Pets { get; }
     IMedicalRecordRepository MedicalRecords { get; }
     IPetShareProfileRepository PetShareProfiles { get; }

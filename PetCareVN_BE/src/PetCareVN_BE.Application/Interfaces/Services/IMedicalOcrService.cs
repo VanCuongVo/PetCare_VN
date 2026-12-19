@@ -15,7 +15,11 @@ public sealed record OcrRawExtractedItem(
 
 public sealed record OcrRawExtractionResult(
     List<string> Warnings,
-    List<OcrRawExtractedItem> Items);
+    List<OcrRawExtractedItem> Items,
+    string? DocumentCategoryCode = null,
+    string? DocumentCategoryName = null,
+    bool IsAllowedDocument = true,
+    string? RejectReason = null);
 
 public interface IMedicalOcrService
 {

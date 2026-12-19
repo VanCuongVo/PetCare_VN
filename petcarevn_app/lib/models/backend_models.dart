@@ -317,6 +317,8 @@ class MedicalRecordDto {
     this.veterinarianName,
     this.notes,
     this.attachmentUrl,
+    this.isCompleted = false,
+    this.completedAt,
     this.updatedAt,
   });
 
@@ -334,6 +336,8 @@ class MedicalRecordDto {
   final String? veterinarianName;
   final String? notes;
   final String? attachmentUrl;
+  final bool isCompleted;
+  final DateTime? completedAt;
   final String status;
   final DateTime createdAt;
   final DateTime? updatedAt;
@@ -354,6 +358,10 @@ class MedicalRecordDto {
       veterinarianName: json['veterinarianName'] as String?,
       notes: json['notes'] as String?,
       attachmentUrl: json['attachmentUrl'] as String?,
+      isCompleted: json['isCompleted'] == true,
+      completedAt: json['completedAt'] != null
+          ? DateTime.tryParse('${json['completedAt']}')
+          : null,
       status: '${json['status'] ?? 'Active'}',
       createdAt:
           DateTime.tryParse('${json['createdAt'] ?? ''}') ?? DateTime.now(),

@@ -46,15 +46,21 @@ public class GeminiOcrService : IMedicalOcrService
         CancellationToken ct = default)
     {
         OcrConfiguration? activeConfig = null;
+        List<OcrDocumentCategory> docCategories = new();
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var uow = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             activeConfig = await uow.OcrConfigurations.FirstOrDefaultAsync(x => x.IsActive, ct);
+            var rawCategories = await uow.OcrDocumentCategories.FindAsync(x => x.IsActive, ct);
+            docCategories = rawCategories
+                .OrderBy(x => x.DisplayOrder)
+                .ThenBy(x => x.Name)
+                .ToList();
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Could not load active OcrConfiguration from DB; falling back to appsettings.");
+            _logger.LogWarning(ex, "Could not load active OcrConfiguration or OcrDocumentCategories from DB; falling back to defaults.");
         }
 
         var apiKey = !string.IsNullOrWhiteSpace(activeConfig?.ApiKey)
@@ -91,7 +97,12 @@ public class GeminiOcrService : IMedicalOcrService
             : Math.Clamp(_settings.TimeoutSeconds, 10, 90);
 
         var allowedCodes = availableRecordTypes.Select(t => t.Code).ToList();
-        var prompt = BuildPrompt(speciesName, availableRecordTypes, activeConfig?.CustomPromptNotes);
+        var docCategoryCodes = docCategories.Select(c => c.Code).ToList();
+        var prompt = BuildPrompt(speciesName, availableRecordTypes, docCategories, activeConfig?.CustomPromptNotes);
+
+        object documentCategorySchema = docCategoryCodes.Count > 0
+            ? new { type = "STRING", @enum = docCategoryCodes }
+            : new { type = "STRING" };
 
         var requestPayload = new
         {
@@ -126,6 +137,9 @@ public class GeminiOcrService : IMedicalOcrService
                     type = "OBJECT",
                     properties = new
                     {
+                        documentCategoryCode = documentCategorySchema,
+                        isAllowedDocument = new { type = "BOOLEAN" },
+                        rejectReason = new { type = "STRING", nullable = true },
                         warnings = new
                         {
                             type = "ARRAY",
@@ -161,7 +175,7 @@ public class GeminiOcrService : IMedicalOcrService
                             }
                         }
                     },
-                    required = new[] { "warnings", "items" }
+                    required = new[] { "documentCategoryCode", "isAllowedDocument", "warnings", "items" }
                 }
             }
         };
@@ -229,6 +243,34 @@ public class GeminiOcrService : IMedicalOcrService
 
             var parsed = ParseGeminiResponse(body);
             var warnings = new List<string>(parsed.Warnings);
+
+            var categoryByCode = docCategories.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+            OcrDocumentCategory? matchedCategory = !string.IsNullOrWhiteSpace(parsed.DocumentCategoryCode)
+                && categoryByCode.TryGetValue(parsed.DocumentCategoryCode.Trim(), out var cat)
+                ? cat
+                : null;
+
+            var isAllowed = parsed.IsAllowedDocument && (matchedCategory?.IsAllowed ?? true);
+            string? rejectReason = parsed.RejectReason;
+
+            if (!isAllowed)
+            {
+                if (string.IsNullOrWhiteSpace(rejectReason))
+                {
+                    rejectReason = matchedCategory is not null
+                        ? $"Ảnh được nhận diện là \"{matchedCategory.Name}\" — loại ảnh này không được phép quét hồ sơ y tế thú cưng."
+                        : "Ảnh không phải sổ tiêm phòng, toa thuốc hoặc chứng từ y tế thú cưng hợp lệ.";
+                }
+
+                return new OcrRawExtractionResult(
+                    warnings,
+                    new List<OcrRawExtractedItem>(),
+                    matchedCategory?.Code ?? parsed.DocumentCategoryCode,
+                    matchedCategory?.Name,
+                    IsAllowedDocument: false,
+                    RejectReason: rejectReason);
+            }
+
             var items = parsed.Items.Take(maxItemsPerScan).ToList();
 
             if (parsed.Items.Count > maxItemsPerScan)
@@ -248,33 +290,54 @@ public class GeminiOcrService : IMedicalOcrService
                 }
             }
 
-            return new OcrRawExtractionResult(warnings, items);
+            return new OcrRawExtractionResult(
+                warnings,
+                items,
+                matchedCategory?.Code ?? parsed.DocumentCategoryCode,
+                matchedCategory?.Name,
+                IsAllowedDocument: true,
+                RejectReason: null);
         }
     }
 
     private static string BuildPrompt(
         string speciesName,
         IReadOnlyList<OcrRecordTypeContext> recordTypes,
+        IReadOnlyList<OcrDocumentCategory> docCategories,
         string? customPromptNotes = null)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var typeLines = string.Join("\n", recordTypes.Select(t => $"- {t.Code}: {t.Name}"));
+        var docCategoryLines = docCategories.Count > 0
+            ? string.Join("\n", docCategories.Select(c =>
+            {
+                var status = c.IsAllowed ? "CHO PHÉP" : "TỪ CHỐI";
+                var desc = string.IsNullOrWhiteSpace(c.Description) ? string.Empty : $" — {c.Description.Trim()}";
+                return $"- {c.Code} [{status}]: {c.Name}{desc}";
+            }))
+            : "- VACCINATION_BOOKLET [CHO PHÉP]: Sổ tiêm phòng / chứng từ y tế thú cưng\n- OTHER_INVALID [TỪ CHỐI]: Ảnh không phải giấy tờ y tế thú cưng";
+
         var extraNotes = string.IsNullOrWhiteSpace(customPromptNotes)
             ? string.Empty
-            : $"\n            6. Hướng dẫn bổ sung từ Quản trị viên: {customPromptNotes.Trim()}";
+            : $"\n            7. Hướng dẫn bổ sung từ Quản trị viên: {customPromptNotes.Trim()}";
 
         return $"""
-            Bạn là trợ lý OCR chuyên đọc sổ tiêm phòng thú cưng, tem nhãn vắc-xin và hóa đơn/toa thuốc phòng khám thú y tại Việt Nam.
+            Bạn là trợ lý AI chuyên kiểm duyệt loại ảnh và OCR sổ tiêm phòng thú cưng, tem nhãn vắc-xin, toa thuốc và hóa đơn phòng khám thú y tại Việt Nam.
             Thông tin ngữ cảnh:
             - Loài thú cưng: {speciesName}
             - Ngày hiện tại: {today}
-            - Danh sách mã phân loại hợp lệ (recordTypeCode):
+            - Danh sách phân loại ảnh (documentCategoryCode) do Quản trị viên cấu hình:
+            {docCategoryLines}
+            - Danh sách mã phân loại mốc y tế hợp lệ (recordTypeCode):
             {typeLines}
 
             Nhiệm vụ:
-            1. Đọc toàn bộ ảnh (kể cả chữ viết tay bác sĩ, tem nhãn vắc-xin dán trên sổ như Nobivac, Vanguard, Rabisin, Purevax, Recombitek, NexGard, Bravecto, Simparica, Drontal...).
-            2. Nếu ảnh có nhiều mũi tiêm, nhiều loại thuốc hoặc nhiều dịch vụ y tế, tách mỗi mục thành 1 phần tử riêng trong mảng "items".
-            3. Trích xuất cho từng mục:
+            1. Trước tiên hãy phân loại ảnh vào đúng 1 mã trong danh sách "documentCategoryCode" ở trên:
+               - Đặt "isAllowedDocument" = true nếu loại ảnh được đánh dấu [CHO PHÉP].
+               - Đặt "isAllowedDocument" = false nếu loại ảnh được đánh dấu [TỪ CHỐI], hoặc nếu ảnh KHÔNG phải giấy tờ y tế thú cưng hợp lệ; đồng thời ghi rõ lý do bằng tiếng Việt vào "rejectReason" và trả về "items": [].
+            2. Chỉ khi "isAllowedDocument" = true, mới đọc toàn bộ ảnh (kể cả chữ viết tay bác sĩ, tem nhãn vắc-xin dán trên sổ như Nobivac, Vanguard, Rabisin, Purevax, Recombitek, NexGard, Bravecto, Simparica, Drontal...).
+            3. Nếu ảnh có nhiều mũi tiêm, nhiều loại thuốc hoặc nhiều dịch vụ y tế, tách mỗi mục thành 1 phần tử riêng trong mảng "items".
+            4. Trích xuất cho từng mục:
                - recordTypeCode: bắt buộc chọn đúng 1 mã trong danh sách mã phân loại hợp lệ ở trên.
                - title: tên vắc-xin, tên thuốc tẩy giun/trị ve rận, hoặc nội dung khám/dịch vụ (ngắn gọn, rõ ràng, giữ nguyên tên thương mại nếu đọc được).
                - eventDate: ngày tiêm / ngày khám định dạng YYYY-MM-DD (nếu không thấy để null; nếu ghi tắt dd/MM hoặc dd/MM/yy hãy suy luận năm hợp lý theo ngày hiện tại).
@@ -284,8 +347,8 @@ public class GeminiOcrService : IMedicalOcrService
                - notes: số lô vắc-xin (Batch/Lot), liều lượng, cân nặng ghi trên sổ, hoặc chẩn đoán ngắn nếu có.
                - confidence: độ tin cậy từ 0.0 đến 1.0.
                - lowConfidenceFields: danh sách tên các trường bị mờ/khó đọc cần người dùng kiểm tra kỹ (ví dụ: ["eventDate", "nextDueDate"]).
-            4. Ghi các lưu ý ngắn bằng tiếng Việt vào mảng "warnings" nếu ảnh bị mờ, nghiêng hoặc thiếu thông tin.
-            5. Nếu ảnh không phải giấy tờ y tế thú cưng hoặc hoàn toàn không đọc được thông tin nào, trả về "items": [] và giải thích lý do trong "warnings".{extraNotes}
+            5. Ghi các lưu ý ngắn bằng tiếng Việt vào mảng "warnings" nếu ảnh bị mờ, nghiêng hoặc thiếu thông tin.
+            6. Nếu ảnh hợp lệ nhưng hoàn toàn không đọc được thông tin nào, giữ "isAllowedDocument": true, trả về "items": [] và giải thích lý do trong "warnings".{extraNotes}
             Chỉ trả về JSON đúng theo schema đã yêu cầu.
             """;
     }
@@ -366,7 +429,13 @@ public class GeminiOcrService : IMedicalOcrService
                     raw.LowConfidenceFields ?? new List<string>()));
             }
 
-            return new OcrRawExtractionResult(parsed.Warnings ?? new List<string>(), items);
+            return new OcrRawExtractionResult(
+                parsed.Warnings ?? new List<string>(),
+                items,
+                parsed.DocumentCategoryCode,
+                null,
+                parsed.IsAllowedDocument ?? true,
+                parsed.RejectReason);
         }
         catch (JsonException ex)
         {
@@ -417,6 +486,9 @@ public class GeminiOcrService : IMedicalOcrService
 
     private sealed class GeminiStructuredOutput
     {
+        public string? DocumentCategoryCode { get; set; }
+        public bool? IsAllowedDocument { get; set; }
+        public string? RejectReason { get; set; }
         public List<string>? Warnings { get; set; }
         public List<GeminiExtractedItem>? Items { get; set; }
     }

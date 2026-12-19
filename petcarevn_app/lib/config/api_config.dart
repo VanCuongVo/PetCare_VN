@@ -67,6 +67,8 @@ abstract final class ApiConfig {
       '/api/pets/$petId/medical-records/batch';
   static String medicalRecordAttachment(String petId, String recordId) =>
       '/api/pets/$petId/medical-records/$recordId/attachment';
+  static String medicalRecordToggleComplete(String petId, String recordId) =>
+      '/api/pets/$petId/medical-records/$recordId/toggle-complete';
 
   // PetShareProfilesController (`/api/pets/{petId}/share-profile`)
   static String petShareProfile(String petId) =>

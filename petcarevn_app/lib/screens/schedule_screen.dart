@@ -295,6 +295,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       ..clearSnackBars()
                       ..showSnackBar(
                         SnackBar(
+                          duration: const Duration(seconds: 3),
                           content: Text(
                             wasDone
                                 ? 'Đã chuyển "${reminder.title}" về danh sách sắp tới.'

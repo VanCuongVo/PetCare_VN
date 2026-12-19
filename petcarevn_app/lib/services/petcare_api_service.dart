@@ -305,6 +305,19 @@ class PetCareApiService {
     );
   }
 
+  Future<ApiResponse<MedicalRecordDto>> toggleMedicalRecordComplete({
+    required String accessToken,
+    required String petId,
+    required String recordId,
+  }) {
+    return _http.patch<MedicalRecordDto>(
+      ApiConfig.medicalRecordToggleComplete(petId, recordId),
+      accessToken: accessToken,
+      fromData: (json) =>
+          MedicalRecordDto.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   Future<ApiResponse<void>> deleteMedicalRecord({
     required String accessToken,
     required String petId,

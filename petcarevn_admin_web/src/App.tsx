@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  FileCheck2,
   LayoutDashboard,
   LogOut,
   PawPrint,
@@ -16,6 +17,7 @@ import { DashboardPage, type AdminTabKey } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MedicalTypesPage } from './pages/MedicalTypesPage';
 import { OcrConfigPage } from './pages/OcrConfigPage';
+import { OcrDocCategoriesPage } from './pages/OcrDocCategoriesPage';
 import { SettingsApiPage } from './pages/SettingsApiPage';
 import { SpeciesBreedsPage } from './pages/SpeciesBreedsPage';
 import { UsersPage } from './pages/UsersPage';
@@ -88,6 +90,16 @@ function AdminPortalShell() {
           >
             <ScanLine size={18} />
             <span>Cấu hình Quét OCR</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${
+              activeTab === 'ocr-doc-categories' ? 'active' : ''
+            }`}
+            onClick={() => setActiveTab('ocr-doc-categories')}
+          >
+            <FileCheck2 size={18} />
+            <span>Phân loại ảnh OCR</span>
           </button>
 
           <div className="sidebar-section-label" style={{ marginTop: 14 }}>
@@ -181,6 +193,7 @@ function AdminPortalShell() {
           {activeTab === 'species-breeds' && <SpeciesBreedsPage />}
           {activeTab === 'medical-types' && <MedicalTypesPage />}
           {activeTab === 'ocr-config' && <OcrConfigPage />}
+          {activeTab === 'ocr-doc-categories' && <OcrDocCategoriesPage />}
           {activeTab === 'users' && <UsersPage />}
           {activeTab === 'settings' && <SettingsApiPage />}
         </main>

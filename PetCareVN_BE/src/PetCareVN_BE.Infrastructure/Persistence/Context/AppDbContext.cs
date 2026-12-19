@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
     public DbSet<PetShareProfile> PetShareProfiles => Set<PetShareProfile>();
     public DbSet<OcrConfiguration> OcrConfigurations => Set<OcrConfiguration>();
+    public DbSet<OcrDocumentCategory> OcrDocumentCategories => Set<OcrDocumentCategory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

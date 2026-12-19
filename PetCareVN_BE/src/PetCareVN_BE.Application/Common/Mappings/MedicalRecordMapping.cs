@@ -25,6 +25,8 @@ public static class MedicalRecordMapping
             VeterinarianName = record.VeterinarianName,
             Notes = record.Notes,
             AttachmentUrl = record.AttachmentUrl,
+            IsCompleted = record.IsCompleted,
+            CompletedAt = record.CompletedAt,
             Status = record.Status,
             CreatedAt = record.CreatedAt,
             UpdatedAt = record.UpdatedAt

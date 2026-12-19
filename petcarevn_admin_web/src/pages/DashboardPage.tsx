@@ -17,6 +17,7 @@ export type AdminTabKey =
   | 'species-breeds'
   | 'medical-types'
   | 'ocr-config'
+  | 'ocr-doc-categories'
   | 'users'
   | 'settings';
 

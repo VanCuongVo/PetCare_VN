@@ -233,10 +233,26 @@ public class MedicalRecordService : IMedicalRecordService
             typeContexts,
             ct);
 
+        if (!rawResult.IsAllowedDocument)
+        {
+            var reason = !string.IsNullOrWhiteSpace(rawResult.RejectReason)
+                ? rawResult.RejectReason
+                : "Ảnh không thuộc loại hồ sơ y tế thú cưng được phép quét OCR.";
+
+            return ApiResponse<OcrExtractResponse>.Fail(
+                reason,
+                400,
+                ApiErrorCodeHelper.OcrInvalidDocumentType);
+        }
+
         if (rawResult.Items.Count == 0)
         {
+            var message = rawResult.Warnings.Count > 0
+                ? rawResult.Warnings[0]
+                : ApiMessageHelper.Ocr.NoDataDetected;
+
             return ApiResponse<OcrExtractResponse>.Fail(
-                ApiMessageHelper.Ocr.NoDataDetected,
+                message,
                 400,
                 ApiErrorCodeHelper.OcrNoDataDetected);
         }
@@ -280,6 +296,8 @@ public class MedicalRecordService : IMedicalRecordService
 
         var response = new OcrExtractResponse
         {
+            DocumentCategoryCode = rawResult.DocumentCategoryCode,
+            DocumentCategoryName = rawResult.DocumentCategoryName,
             Warnings = rawResult.Warnings ?? new List<string>(),
             Items = mappedItems
         };
@@ -547,6 +565,46 @@ public class MedicalRecordService : IMedicalRecordService
         return ApiResponse<MedicalRecordAttachmentResponse>.Ok(
             new MedicalRecordAttachmentResponse { AttachmentUrl = newAttachmentUrl },
             ApiMessageHelper.MedicalRecord.UploadAttachmentSuccess);
+    }
+
+    public async Task<ApiResponse<MedicalRecordResponse>> ToggleCompleteAsync(
+        Guid userId,
+        Guid petId,
+        Guid recordId,
+        CancellationToken ct = default)
+    {
+        var pet = await _unitOfWork.Pets.GetByIdWithDetailsAsync(petId, userId, ct);
+        if (pet is null)
+        {
+            return ApiResponse<MedicalRecordResponse>.Fail(
+                ApiMessageHelper.Pet.NotFound,
+                404,
+                ApiErrorCodeHelper.PetNotFound);
+        }
+
+        var record = await _unitOfWork.MedicalRecords.GetByIdWithTypeAsync(recordId, petId, ct);
+        if (record is null)
+        {
+            return ApiResponse<MedicalRecordResponse>.Fail(
+                ApiMessageHelper.MedicalRecord.NotFound,
+                404,
+                ApiErrorCodeHelper.MedicalRecordNotFound);
+        }
+
+        var now = DateTime.UtcNow;
+        record.IsCompleted = !record.IsCompleted;
+        record.CompletedAt = record.IsCompleted ? now : null;
+        record.UpdatedAt = now;
+
+        _unitOfWork.MedicalRecords.Update(record);
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _petShareService.InvalidatePublicCacheByPetIdAsync(petId, ct);
+
+        return ApiResponse<MedicalRecordResponse>.Ok(
+            record.ToResponse(),
+            record.IsCompleted
+                ? "Đã đánh dấu hoàn thành mốc y tế."
+                : "Đã chuyển mốc y tế về trạng thái sắp tới.");
     }
 
     public async Task<ApiResponse> DeleteAsync(

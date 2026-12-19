@@ -2,6 +2,8 @@ namespace PetCareVN_BE.Application.DTOs.MedicalRecords.Responses;
 
 public class OcrExtractResponse
 {
+    public string? DocumentCategoryCode { get; set; }
+    public string? DocumentCategoryName { get; set; }
     public List<string> Warnings { get; set; } = new();
     public List<OcrExtractedItemResponse> Items { get; set; } = new();
 }
