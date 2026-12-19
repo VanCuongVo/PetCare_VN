@@ -203,6 +203,38 @@ public class MedicalRecordService : IMedicalRecordService
                 ApiErrorCodeHelper.RateLimitExceeded);
         }
 
+        // Check shared AI quota pool (Subscription -> Monthly Free -> Bonus Credits)
+        const string sharedFeatureCode = "SYMPTOM_TRIAGE";
+        var vnNow = DateTime.UtcNow.AddHours(7);
+        var periodKey = $"{vnNow.Year:D4}-{vnNow.Month:D2}";
+        var nowUtc = DateTime.UtcNow;
+
+        var triageConfig = await _unitOfWork.SymptomTriageConfigs.FirstOrDefaultAsync(x => x.IsActive, ct);
+        var freeLimit = triageConfig?.MonthlyFreeQuota > 0 ? triageConfig.MonthlyFreeQuota : 5;
+
+        var activeSub = await _unitOfWork.UserAiSubscriptions.FirstOrDefaultAsync(
+            x => x.UserId == userId && x.Status == "ACTIVE" && x.EndAt > nowUtc, ct);
+        var subHasQuota = activeSub is not null && (activeSub.IsUnlimited || activeSub.UsedInPeriod < activeSub.MonthlyLimit);
+
+        var usage = await _unitOfWork.AiFeatureUsages.FirstOrDefaultAsync(
+            x => x.UserId == userId && x.FeatureCode == sharedFeatureCode && x.PeriodKey == periodKey, ct);
+        var freeRemaining = Math.Max(0, freeLimit - (usage?.UsedCount ?? 0));
+
+        var wallet = await _unitOfWork.UserAiWallets.FirstOrDefaultAsync(x => x.UserId == userId, ct);
+        var bonusCredits = wallet?.BonusCredits ?? 0;
+
+        string? quotaSource = subHasQuota
+            ? "SUBSCRIPTION"
+            : (freeRemaining > 0 ? "FREE_MONTHLY" : (bonusCredits > 0 ? "BONUS_CREDIT" : null));
+
+        if (quotaSource is null)
+        {
+            return ApiResponse<OcrExtractResponse>.Fail(
+                $"Bạn đã hết lượt sử dụng AI miễn phí tháng này ({freeLimit}/{freeLimit}, dùng chung cho Quét OCR & AI Sàng lọc) và lượt mua lẻ. Vui lòng mua thêm gói để tiếp tục.",
+                429,
+                ApiErrorCodeHelper.TriageQuotaExceeded);
+        }
+
         var (imageBytes, _, detectedMimeType) = await ImageValidationHelper.ReadAndValidateImageAsync(fileStream, ct: ct);
 
         var activeTypes = await _unitOfWork.MedicalRecordTypes.FindAsync(
@@ -292,6 +324,45 @@ public class MedicalRecordService : IMedicalRecordService
                 ApiMessageHelper.Ocr.NoDataDetected,
                 400,
                 ApiErrorCodeHelper.OcrNoDataDetected);
+        }
+
+        // Deduct 1 shared AI credit ONLY after OCR succeeded and extracted valid items
+        if (quotaSource == "SUBSCRIPTION" && activeSub is not null && !activeSub.IsUnlimited)
+        {
+            activeSub.UsedInPeriod += 1;
+            activeSub.UpdatedAt = nowUtc;
+            _unitOfWork.UserAiSubscriptions.Update(activeSub);
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        else if (quotaSource == "FREE_MONTHLY")
+        {
+            if (usage is null)
+            {
+                await _unitOfWork.AiFeatureUsages.AddAsync(new AiFeatureUsage
+                {
+                    UserId = userId,
+                    FeatureCode = sharedFeatureCode,
+                    PeriodKey = periodKey,
+                    UsedCount = 1,
+                    QuotaLimitSnapshot = freeLimit,
+                    CreatedAt = nowUtc
+                }, ct);
+            }
+            else
+            {
+                usage.UsedCount += 1;
+                usage.QuotaLimitSnapshot = freeLimit;
+                usage.UpdatedAt = nowUtc;
+                _unitOfWork.AiFeatureUsages.Update(usage);
+            }
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        else if (quotaSource == "BONUS_CREDIT" && wallet is not null)
+        {
+            wallet.BonusCredits = Math.Max(0, wallet.BonusCredits - 1);
+            wallet.UpdatedAt = nowUtc;
+            _unitOfWork.UserAiWallets.Update(wallet);
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         var response = new OcrExtractResponse

@@ -80,6 +80,16 @@ abstract final class ApiConfig {
   static String publicPetProfile(String shareToken) =>
       '/api/public/pets/$shareToken';
 
+  // Module 3: Toxicity Lookup & AI Symptom Triage
+  static const String toxicitySync = '/api/toxicity/sync';
+  static const String symptomTriageQuota = '/api/symptom-triage/quota';
+  static const String aiPackages = '/api/ai-packages';
+  static const String aiPackageOrders = '/api/ai-packages/orders';
+  static const String aiPackageMyOrders = '/api/ai-packages/orders/me';
+  static const String vnPayCreateUrl = '/api/payments/vnpay/create-url';
+  static String petSymptomTriage(String petId) =>
+      '/api/pets/$petId/symptom-triage';
+
   static String get deviceInfo {
     if (kIsWeb) return 'PetCareVN Flutter Web';
     return 'PetCareVN Flutter (${defaultTargetPlatform.name})';

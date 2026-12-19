@@ -5,7 +5,6 @@ import {
   Edit3,
   FileCheck2,
   Plus,
-  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
@@ -186,7 +185,7 @@ export function OcrDocCategoriesPage() {
         <div>
           <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <FileCheck2 size={24} style={{ color: '#0d9488' }} />
-            Phân loại ảnh OCR (AI Filter)
+            Phân loại ảnh quét sổ
           </h1>
           <p className="page-subtitle">
             Quản lý danh mục các loại ảnh mà Gemini AI dùng để nhận diện, cho phép trích xuất hoặc từ chối khi người dùng gửi ảnh quét sổ tiêm.
@@ -194,15 +193,6 @@ export function OcrDocCategoriesPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={loadItems}
-            disabled={loading}
-          >
-            <RefreshCw size={16} />
-            Làm mới
-          </button>
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             <Plus size={16} />
             Thêm loại ảnh

@@ -31,6 +31,10 @@ public static class ApiErrorCodeHelper
     public const string OcrNoDataDetected = "OCR_NO_DATA_DETECTED";
     public const string OcrInvalidDocumentType = "OCR_INVALID_DOCUMENT_TYPE";
     public const string OcrServiceUnavailable = "OCR_SERVICE_UNAVAILABLE";
+    public const string SymptomTextTooShort = "SYMPTOM_TEXT_TOO_SHORT";
+    public const string TriageIrrelevantImage = "TRIAGE_IRRELEVANT_IMAGE";
+    public const string TriageQuotaExceeded = "TRIAGE_QUOTA_EXCEEDED";
+    public const string TriageAiUnavailable = "TRIAGE_AI_UNAVAILABLE";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
 
     public static string ResolveByStatusCode(int statusCode) => statusCode switch

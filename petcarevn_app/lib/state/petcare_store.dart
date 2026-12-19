@@ -49,6 +49,7 @@ class PetCareStore extends ChangeNotifier {
 
   DateTime get now => _referenceDate;
   PetCareApiService get api => _api;
+  AuthStore? get authStore => _authStore;
   bool get isBackendMode => _authStore?.isAuthenticated == true;
 
   final List<PetProfile> _pets = [];

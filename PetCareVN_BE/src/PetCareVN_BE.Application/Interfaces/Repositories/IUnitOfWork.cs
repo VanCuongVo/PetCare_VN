@@ -15,6 +15,15 @@ public interface IUnitOfWork : IAsyncDisposable
     IGenericRepository<MedicalRecordType> MedicalRecordTypes { get; }
     IGenericRepository<OcrConfiguration> OcrConfigurations { get; }
     IGenericRepository<OcrDocumentCategory> OcrDocumentCategories { get; }
+    IGenericRepository<ToxicityItem> ToxicityItems { get; }
+    IGenericRepository<SystemMeta> SystemMeta { get; }
+    IGenericRepository<SymptomTriageRecord> SymptomTriageRecords { get; }
+    IGenericRepository<AiFeatureUsage> AiFeatureUsages { get; }
+    IGenericRepository<SymptomTriageConfig> SymptomTriageConfigs { get; }
+    IGenericRepository<AiPackage> AiPackages { get; }
+    IGenericRepository<UserAiWallet> UserAiWallets { get; }
+    IGenericRepository<UserAiSubscription> UserAiSubscriptions { get; }
+    IGenericRepository<AiPackageOrder> AiPackageOrders { get; }
     IPetRepository Pets { get; }
     IMedicalRecordRepository MedicalRecords { get; }
     IPetShareProfileRepository PetShareProfiles { get; }

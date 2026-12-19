@@ -163,3 +163,158 @@ export interface UpsertOcrDocumentCategoryPayload {
   displayOrder: number;
   isActive: boolean;
 }
+
+export type ToxicityCategory = 'FOOD' | 'PLANT' | 'OTHER';
+export type ToxicityRiskLevel = 'SAFE' | 'CAUTION' | 'TOXIC';
+
+export interface ToxicityItem {
+  id: string;
+  code: string;
+  nameVi: string;
+  nameEn: string;
+  aliases?: string | null;
+  category: ToxicityCategory;
+  dogRiskLevel: ToxicityRiskLevel;
+  catRiskLevel: ToxicityRiskLevel;
+  summary: string;
+  toxicMechanism?: string | null;
+  symptoms?: string | null;
+  firstAidSteps?: string | null;
+  imageUrl?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface UpsertToxicityItemPayload {
+  code: string;
+  nameVi: string;
+  nameEn: string;
+  aliases?: string | null;
+  category: ToxicityCategory;
+  dogRiskLevel: ToxicityRiskLevel;
+  catRiskLevel: ToxicityRiskLevel;
+  summary: string;
+  toxicMechanism?: string | null;
+  symptoms?: string | null;
+  firstAidSteps?: string | null;
+  imageUrl?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface SymptomTriageConfig {
+  id: string;
+  name: string;
+  model: string;
+  hasCustomApiKey: boolean;
+  monthlyFreeQuota: number;
+  maxImageSizeMb: number;
+  timeoutSeconds: number;
+  temperature: number;
+  customPromptNotes?: string | null;
+  isActive: boolean;
+  updatedAt?: string | null;
+}
+
+export type AiPackageType = 'CREDIT_PACK' | 'SUBSCRIPTION';
+
+export interface AiPackage {
+  id: string;
+  code: string;
+  name: string;
+  packageType: AiPackageType;
+  priceVnd: number;
+  creditsAmount: number;
+  durationDays: number;
+  isUnlimited: boolean;
+  description?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface UpsertAiPackagePayload {
+  code: string;
+  name: string;
+  packageType: AiPackageType;
+  priceVnd: number;
+  creditsAmount: number;
+  durationDays: number;
+  isUnlimited: boolean;
+  description?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface AiPackageOrder {
+  id: string;
+  orderCode: string;
+  userId: string;
+  userEmail: string;
+  packageId: string;
+  packageCode: string;
+  packageName: string;
+  packageType: string;
+  amountVnd: number;
+  paymentMethod: string;
+  status: string;
+  transferContent?: string | null;
+  paidAt?: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface DashboardRecentOrder {
+  orderCode: string;
+  userEmail: string;
+  packageName: string;
+  amountVnd: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface DashboardRecentUser {
+  fullName: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AdminDashboardSummary {
+  totalUsers: number;
+  activeUsers: number;
+  totalPets: number;
+  totalMedicalRecords: number;
+  completedMedicalRecords: number;
+  totalSpecies: number;
+  totalBreeds: number;
+  totalRecordTypes: number;
+  totalToxicityItems: number;
+  totalTriageScans: number;
+  triageGreenCount: number;
+  triageYellowCount: number;
+  triageRedCount: number;
+  totalAiOrders: number;
+  paidAiOrders: number;
+  pendingAiOrders: number;
+  totalRevenueVnd: number;
+  recentOrders: DashboardRecentOrder[];
+  recentUsers: DashboardRecentUser[];
+}
+
+export interface UpdateSymptomTriageConfigPayload {
+  name: string;
+  model: string;
+  apiKey?: string | null;
+  clearApiKey?: boolean;
+  monthlyFreeQuota: number;
+  maxImageSizeMb: number;
+  timeoutSeconds: number;
+  temperature: number;
+  customPromptNotes?: string | null;
+  isActive: boolean;
+}

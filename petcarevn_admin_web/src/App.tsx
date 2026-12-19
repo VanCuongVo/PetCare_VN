@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
+  CreditCard,
   FileCheck2,
+  HeartPulse,
   LayoutDashboard,
   LogOut,
   PawPrint,
+  Receipt,
   ScanLine,
   Server,
   Settings,
@@ -13,11 +17,15 @@ import {
 } from 'lucide-react';
 import { AuthProvider, useAdminAuth } from './context/AuthContext';
 import { ToastProvider } from './components/ToastProvider';
+import { AiOrdersPage } from './pages/AiOrdersPage';
+import { AiPackagesPage } from './pages/AiPackagesPage';
 import { DashboardPage, type AdminTabKey } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MedicalTypesPage } from './pages/MedicalTypesPage';
 import { OcrConfigPage } from './pages/OcrConfigPage';
 import { OcrDocCategoriesPage } from './pages/OcrDocCategoriesPage';
+import { SymptomTriageConfigPage } from './pages/SymptomTriageConfigPage';
+import { ToxicityItemsPage } from './pages/ToxicityItemsPage';
 import { SettingsApiPage } from './pages/SettingsApiPage';
 import { SpeciesBreedsPage } from './pages/SpeciesBreedsPage';
 import { UsersPage } from './pages/UsersPage';
@@ -45,7 +53,7 @@ function AdminPortalShell() {
           <img src="/images/petcare_logo.png" alt="PetCareVN" />
           <div className="sidebar-brand-meta">
             <span className="sidebar-brand-title">PetCareVN</span>
-            <span className="sidebar-brand-badge">Admin Portal</span>
+            <span className="sidebar-brand-badge">Trang quản trị</span>
           </div>
         </div>
 
@@ -60,8 +68,8 @@ function AdminPortalShell() {
             <span>Tổng quan hệ thống</span>
           </button>
 
-          <div className="sidebar-section-label" style={{ marginTop: 14 }}>
-            Danh mục động (Catalog)
+          <div className="sidebar-section-label" style={{ marginTop: 12 }}>
+            Danh mục hệ thống
           </div>
           <button
             type="button"
@@ -71,7 +79,7 @@ function AdminPortalShell() {
             onClick={() => setActiveTab('species-breeds')}
           >
             <PawPrint size={18} />
-            <span>Loài & Giống (1 → N)</span>
+            <span>Loài & Giống thú cưng</span>
           </button>
           <button
             type="button"
@@ -89,7 +97,7 @@ function AdminPortalShell() {
             onClick={() => setActiveTab('ocr-config')}
           >
             <ScanLine size={18} />
-            <span>Cấu hình Quét OCR</span>
+            <span>Cấu hình quét sổ</span>
           </button>
           <button
             type="button"
@@ -99,10 +107,48 @@ function AdminPortalShell() {
             onClick={() => setActiveTab('ocr-doc-categories')}
           >
             <FileCheck2 size={18} />
-            <span>Phân loại ảnh OCR</span>
+            <span>Phân loại ảnh quét</span>
           </button>
 
-          <div className="sidebar-section-label" style={{ marginTop: 14 }}>
+          <div className="sidebar-section-label" style={{ marginTop: 12 }}>
+            Tra cứu & Trợ lý AI
+          </div>
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'toxicity' ? 'active' : ''}`}
+            onClick={() => setActiveTab('toxicity')}
+          >
+            <AlertTriangle size={18} />
+            <span>Thực phẩm & Cây độc hại</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${
+              activeTab === 'symptom-triage-config' ? 'active' : ''
+            }`}
+            onClick={() => setActiveTab('symptom-triage-config')}
+          >
+            <HeartPulse size={18} />
+            <span>Sàng lọc triệu chứng</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'ai-packages' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ai-packages')}
+          >
+            <CreditCard size={18} />
+            <span>Gói cước & Lượt AI</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'ai-orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ai-orders')}
+          >
+            <Receipt size={18} />
+            <span>Đơn mua gói AI</span>
+          </button>
+
+          <div className="sidebar-section-label" style={{ marginTop: 12 }}>
             Hệ thống & Bảo mật
           </div>
           <button
@@ -119,7 +165,7 @@ function AdminPortalShell() {
             onClick={() => setActiveTab('settings')}
           >
             <Settings size={18} />
-            <span>Cấu hình API & Admin</span>
+            <span>Cấu hình kết nối</span>
           </button>
         </nav>
 
@@ -169,7 +215,7 @@ function AdminPortalShell() {
         <header className="topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="badge badge-admin">
-              <ShieldCheck size={13} /> Role: {auth.adminUser?.role || 'Admin'}
+              <ShieldCheck size={13} /> Quản trị viên
             </span>
           </div>
 
@@ -194,6 +240,10 @@ function AdminPortalShell() {
           {activeTab === 'medical-types' && <MedicalTypesPage />}
           {activeTab === 'ocr-config' && <OcrConfigPage />}
           {activeTab === 'ocr-doc-categories' && <OcrDocCategoriesPage />}
+          {activeTab === 'toxicity' && <ToxicityItemsPage />}
+          {activeTab === 'symptom-triage-config' && <SymptomTriageConfigPage />}
+          {activeTab === 'ai-packages' && <AiPackagesPage />}
+          {activeTab === 'ai-orders' && <AiOrdersPage />}
           {activeTab === 'users' && <UsersPage />}
           {activeTab === 'settings' && <SettingsApiPage />}
         </main>

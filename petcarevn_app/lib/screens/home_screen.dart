@@ -15,6 +15,8 @@ import '../widgets/pet_switcher.dart';
 import '../widgets/reminder_card.dart';
 import '../widgets/weight_chart.dart';
 import 'sheets/medical_record_detail_sheet.dart';
+import 'symptom_triage_screen.dart';
+import 'toxicity_lookup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -218,6 +220,42 @@ class _HomeScreenState extends State<HomeScreen> {
               nextReminder:
                   pendingReminders.isEmpty ? null : pendingReminders.first,
               onViewPassport: widget.onGoToPassport,
+            ),
+            const SizedBox(height: PetCareSpacing.gutterMd),
+
+            // Module 3: Offline Toxicity Lookup & AI Symptom Triage shortcuts
+            Row(
+              children: [
+                Expanded(
+                  child: _QuickUtilityCard(
+                    icon: Icons.warning_amber_rounded,
+                    iconBg: const Color(0xFFFEE2E2),
+                    iconColor: const Color(0xFFDC2626),
+                    title: 'Tra cứu độc hại',
+                    subtitle: 'Thực phẩm & cây • Offline',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ToxicityLookupScreen(store: store),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _QuickUtilityCard(
+                    icon: Icons.health_and_safety_outlined,
+                    iconBg: const Color(0xFFCCFBF1),
+                    iconColor: const Color(0xFF00685F),
+                    title: 'AI Sàng lọc',
+                    subtitle: 'Triệu chứng • Xanh/Vàng/Đỏ',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SymptomTriageScreen(store: store),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: PetCareSpacing.gutterLg),
 
@@ -921,6 +959,87 @@ class _HeroMetric extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ],
+    );
+  }
+}
+
+class _QuickUtilityCard extends StatelessWidget {
+  const _QuickUtilityCard({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      borderRadius: PetCareRadii.lgBorder,
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: PetCareRadii.lgBorder,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: PetCareRadii.lgBorder,
+            border: Border.all(
+              color: colors.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: PetCareRadii.mdBorder,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: PetCareTypography.labelLg.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      subtitle,
+                      style: PetCareTypography.bodySm.copyWith(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
-  Layers,
+  CreditCard,
+  HeartPulse,
   PawPrint,
-  RefreshCw,
   Stethoscope,
   Users,
 } from 'lucide-react';
-import { catalogAdminApi, usersAdminApi } from '../api/adminService';
-import type { MedicalRecordType, PetSpecies } from '../types/api';
+import { dashboardAdminApi } from '../api/adminService';
+import type { AdminDashboardSummary } from '../types/api';
 
 export type AdminTabKey =
   | 'dashboard'
@@ -18,388 +17,409 @@ export type AdminTabKey =
   | 'medical-types'
   | 'ocr-config'
   | 'ocr-doc-categories'
+  | 'toxicity'
+  | 'symptom-triage-config'
+  | 'ai-packages'
+  | 'ai-orders'
   | 'users'
   | 'settings';
+
+const formatVnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 export function DashboardPage({
   onNavigate,
 }: {
   onNavigate: (tab: AdminTabKey) => void;
 }) {
-  const [species, setSpecies] = useState<PetSpecies[]>([]);
-  const [recordTypes, setRecordTypes] = useState<MedicalRecordType[]>([]);
-  const [totalUsers, setTotalUsers] = useState<number | null>(null);
+  const [data, setData] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOverview = useCallback(async () => {
+  const loadSummary = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [spList, rtList] = await Promise.all([
-        catalogAdminApi.listSpecies({ includeBreeds: true }),
-        catalogAdminApi.listMedicalRecordTypes(),
-      ]);
-      setSpecies(spList);
-      setRecordTypes(rtList);
-
-      // Users endpoint is optional depending on backend implementation
-      usersAdminApi
-        .listUsers({ page: 1, pageSize: 1 })
-        .then((paged) => setTotalUsers(paged.totalCount))
-        .catch(() => setTotalUsers(null));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Chưa thể tải dữ liệu tổng quan từ máy chủ.',
-      );
+      const res = await dashboardAdminApi.getSummary();
+      setData(res);
+    } catch {
+      setError('Không tải được thống kê tổng quan. Hãy đảm bảo Backend đã khởi động lại.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadOverview();
-  }, [loadOverview]);
+    loadSummary();
+  }, [loadSummary]);
 
-  const totalBreeds = species.reduce(
-    (sum, item) => sum + (item.breeds?.length || 0),
-    0,
-  );
-  const activeSpecies = species.filter(
-    (s) => s.status.toLowerCase() === 'active',
-  ).length;
-  const activeRecordTypes = recordTypes.filter(
-    (t) => t.status.toLowerCase() === 'active',
-  ).length;
+  const triageTotal = data?.totalTriageScans || 0;
+  const pct = (val: number) =>
+    triageTotal > 0 ? Math.round((val / triageTotal) * 100) : 0;
 
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
-          marginBottom: 22,
-        }}
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: '0 0 4px', fontSize: 24 }}>
-            Tổng quan Quản trị Hệ thống
-          </h1>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-muted)' }}>
-            Theo dõi dữ liệu danh mục động do Admin quản lý trên PetCareVN_BE.
+          <h1 className="page-title">Tổng quan hệ thống</h1>
+          <p className="page-subtitle">
+            Số liệu thời gian thực từ cơ sở dữ liệu PetCareVN.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-outline"
-          onClick={loadOverview}
-          disabled={loading}
-        >
-          <RefreshCw size={15} />
-          {loading ? 'Đang tải...' : 'Đồng bộ dữ liệu'}
-        </button>
       </div>
 
       {error && (
-        <div className="alert alert-warning">
-          <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div style={{ flex: 1 }}>
-            <strong>Chưa kết nối được dữ liệu từ Backend:</strong> {error}
-            <div style={{ marginTop: 6 }}>
-              <button
-                type="button"
-                className="btn btn-outline"
-                style={{ padding: '5px 11px', fontSize: 12.5 }}
-                onClick={() => onNavigate('settings')}
-              >
-                Mở Cấu hình API & Swagger
-              </button>
-            </div>
-          </div>
+        <div
+          className="card"
+          style={{
+            padding: 14,
+            background: '#fef3c7',
+            border: '1px solid #fde68a',
+            color: '#92400e',
+            fontSize: 13.5,
+          }}
+        >
+          {error}
         </div>
       )}
 
-      {/* KPI Summary Grid */}
-      <div className="kpi-grid" style={{ marginBottom: 22 }}>
-        <div className="kpi-card">
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
-              Loài thú cưng (PetSpecies)
-            </div>
-            <div className="kpi-value">{species.length}</div>
-            <div style={{ fontSize: 12, color: 'var(--safe)' }}>
-              {activeSpecies} đang hoạt động
-            </div>
-          </div>
-          <div
-            className="kpi-icon"
-            style={{ background: 'var(--primary-tint)', color: 'var(--primary)' }}
-          >
-            <PawPrint size={22} />
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
-              Giống thú cưng (PetBreeds)
-            </div>
-            <div className="kpi-value">{totalBreeds}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              Quan hệ 1 Loài → N Giống
-            </div>
-          </div>
-          <div
-            className="kpi-icon"
-            style={{ background: '#e0f2fe', color: '#0369a1' }}
-          >
-            <Layers size={22} />
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
-              Phân loại mốc y tế
-            </div>
-            <div className="kpi-value">{recordTypes.length}</div>
-            <div style={{ fontSize: 12, color: 'var(--safe)' }}>
-              {activeRecordTypes} đang kích hoạt
-            </div>
-          </div>
-          <div
-            className="kpi-icon"
-            style={{ background: '#fef3c7', color: '#b45309' }}
-          >
-            <Stethoscope size={22} />
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
-              Người dùng hệ thống
-            </div>
-            <div className="kpi-value">
-              {totalUsers !== null ? totalUsers : '—'}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              {totalUsers !== null ? 'Tài khoản đã đăng ký' : 'Chờ kết nối API Users'}
-            </div>
-          </div>
-          <div
-            className="kpi-icon"
-            style={{ background: '#ede9fe', color: '#6d28d9' }}
-          >
-            <Users size={22} />
-          </div>
-        </div>
-      </div>
-
-      {/* Two-column catalog preview */}
+      {/* 6 KPI Cards */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: '1.15fr 1fr',
-          gap: 20,
-          marginBottom: 22,
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 14,
         }}
       >
-        <div className="card card-pad">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 14,
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 16 }}>
-              Phân bổ Giống theo Loài (1 Loài → N Giống)
-            </h3>
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ padding: '6px 11px', fontSize: 12.5 }}
-              onClick={() => onNavigate('species-breeds')}
-            >
-              Quản lý <ArrowRight size={14} />
-            </button>
-          </div>
+        <KpiCard
+          icon={<Users size={20} />}
+          color="#0d9488"
+          bg="#ccfbf1"
+          label="Người dùng"
+          value={loading ? '—' : String(data?.totalUsers ?? 0)}
+          sub={loading ? '' : `${data?.activeUsers ?? 0} đang hoạt động`}
+          onClick={() => onNavigate('users')}
+        />
+        <KpiCard
+          icon={<PawPrint size={20} />}
+          color="#0284c7"
+          bg="#e0f2fe"
+          label="Hồ sơ thú cưng"
+          value={loading ? '—' : String(data?.totalPets ?? 0)}
+          sub={loading ? '' : `${data?.totalSpecies ?? 0} loài • ${data?.totalBreeds ?? 0} giống`}
+          onClick={() => onNavigate('species-breeds')}
+        />
+        <KpiCard
+          icon={<Stethoscope size={20} />}
+          color="#7c3aed"
+          bg="#ede9fe"
+          label="Mốc y tế / Sổ tiêm"
+          value={loading ? '—' : String(data?.totalMedicalRecords ?? 0)}
+          sub={loading ? '' : `${data?.completedMedicalRecords ?? 0} đã hoàn thành`}
+          onClick={() => onNavigate('medical-types')}
+        />
+        <KpiCard
+          icon={<CreditCard size={20} />}
+          color="#15803d"
+          bg="#dcfce7"
+          label="Doanh thu gói AI"
+          value={loading ? '—' : formatVnd(data?.totalRevenueVnd ?? 0)}
+          sub={loading ? '' : `${data?.paidAiOrders ?? 0} đã thanh toán • ${data?.pendingAiOrders ?? 0} chờ duyệt`}
+          onClick={() => onNavigate('ai-orders')}
+        />
+        <KpiCard
+          icon={<HeartPulse size={20} />}
+          color="#0f766e"
+          bg="#f0fdfa"
+          label="Lượt AI sàng lọc"
+          value={loading ? '—' : String(data?.totalTriageScans ?? 0)}
+          sub={loading ? '' : `${data?.triageRedCount ?? 0} cảnh báo đỏ`}
+          onClick={() => onNavigate('symptom-triage-config')}
+        />
+        <KpiCard
+          icon={<AlertTriangle size={20} />}
+          color="#dc2626"
+          bg="#fee2e2"
+          label="Thực phẩm & Cây độc"
+          value={loading ? '—' : String(data?.totalToxicityItems ?? 0)}
+          sub="Đang đồng bộ cho AI & Mobile"
+          onClick={() => onNavigate('toxicity')}
+        />
+      </div>
 
-          {species.length === 0 ? (
-            <div className="empty-box">
-              <img src="/images/petcare_home_care.jpg" alt="PetSpecies" />
-              <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Chưa có dữ liệu Loài & Giống
-              </div>
-              <div style={{ fontSize: 13, marginTop: 4 }}>
-                Kết nối máy chủ hoặc thêm mới Loài đầu tiên trong mục Quản lý Loài & Giống.
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {species.map((sp) => (
-                <div
-                  key={sp.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '11px 14px',
-                    borderRadius: 10,
-                    background: 'var(--bg-subtle)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>
-                      {sp.name}{' '}
-                      <span
-                        className="mono"
-                        style={{ fontSize: 12, color: 'var(--text-muted)' }}
-                      >
-                        ({sp.code})
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                      {sp.breeds?.length || 0} giống đã khai báo • Thứ tự #{sp.displayOrder}
-                    </div>
-                  </div>
-                  <span
-                    className={`badge ${
-                      sp.status.toLowerCase() === 'active'
-                        ? 'badge-active'
-                        : 'badge-inactive'
-                    }`}
-                  >
-                    {sp.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+      {/* Middle Row: AI Risk Breakdown + System Catalog Summary */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: 16,
+        }}
+      >
+        <div className="card" style={{ padding: 20 }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 14 }}>
+            Phân bố mức độ sàng lọc AI
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <RiskBar
+              label="Xanh — Theo dõi tại nhà"
+              count={data?.triageGreenCount ?? 0}
+              percent={pct(data?.triageGreenCount ?? 0)}
+              color="#15803d"
+              bg="#dcfce7"
+            />
+            <RiskBar
+              label="Vàng — Nên khám trong 24h"
+              count={data?.triageYellowCount ?? 0}
+              percent={pct(data?.triageYellowCount ?? 0)}
+              color="#b45309"
+              bg="#fef3c7"
+            />
+            <RiskBar
+              label="Đỏ — Cần đi cấp cứu ngay"
+              count={data?.triageRedCount ?? 0}
+              percent={pct(data?.triageRedCount ?? 0)}
+              color="#dc2626"
+              bg="#fee2e2"
+            />
+          </div>
         </div>
 
-        <div className="card card-pad">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 14,
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 16 }}>
-              Phân loại Mốc Y tế (MedicalRecordTypes)
-            </h3>
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ padding: '6px 11px', fontSize: 12.5 }}
+        <div className="card" style={{ padding: 20 }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 14 }}>
+            Lối tắt quản trị nhanh
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <QuickLinkRow
+              title="Loài & Giống thú cưng"
+              meta={`${data?.totalSpecies ?? 0} loài • ${data?.totalBreeds ?? 0} giống`}
+              onClick={() => onNavigate('species-breeds')}
+            />
+            <QuickLinkRow
+              title="Phân loại mốc y tế"
+              meta={`${data?.totalRecordTypes ?? 0} phân loại`}
               onClick={() => onNavigate('medical-types')}
-            >
-              Quản lý <ArrowRight size={14} />
-            </button>
+            />
+            <QuickLinkRow
+              title="Đơn mua gói lượt AI"
+              meta={`${data?.pendingAiOrders ?? 0} đơn chờ duyệt`}
+              onClick={() => onNavigate('ai-orders')}
+            />
+            <QuickLinkRow
+              title="Gói cước & Lượt AI"
+              meta="Cấu hình giá & quyền lợi"
+              onClick={() => onNavigate('ai-packages')}
+            />
           </div>
-
-          {recordTypes.length === 0 ? (
-            <div className="empty-box">
-              <img src="/images/petcare_grooming_care.jpg" alt="Medical Types" />
-              <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Chưa có Phân loại mốc y tế
-              </div>
-              <div style={{ fontSize: 13, marginTop: 4 }}>
-                Admin có thể tạo động Tiêm phòng, Tẩy giun, Khám bệnh, Phẫu thuật...
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {recordTypes.map((rt) => {
-                const color = rt.colorHex || '#0D9488';
-                return (
-                  <div
-                    key={rt.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '8px 13px',
-                      borderRadius: 999,
-                      border: `1px solid ${color}40`,
-                      background: `${color}12`,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: '50%',
-                        background: color,
-                      }}
-                    />
-                    <span style={{ fontWeight: 600, fontSize: 13.5 }}>
-                      {rt.name}
-                    </span>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 11, color: 'var(--text-muted)' }}
-                    >
-                      {rt.code}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Quick Architecture Banner */}
+      {/* Bottom Row: Recent Orders & Recent Users */}
       <div
-        className="card card-pad"
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 20,
-          background: 'linear-gradient(90deg, #f0fdfa 0%, #ffffff 100%)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gap: 16,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div
-            className="kpi-icon"
-            style={{ background: 'var(--primary)', color: '#ffffff' }}
-          >
-            <Activity size={22} />
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700 }}>Đơn mua gói gần đây</h2>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('ai-orders')}>
+              Xem tất cả
+            </button>
           </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>
-              Đồng bộ thời gian thực với ứng dụng Flutter Mobile
-            </div>
-            <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 2 }}>
-              Mọi thay đổi Thêm / Sửa / Đổi trạng thái / Xóa trên cổng Web Admin
-              sẽ tự động cập nhật trên màn hình Thêm thú cưng, Lịch nhắc và
-              Gemini OCR của người dùng Mobile.
-            </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Gói</th>
+                  <th>Số tiền</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.recentOrders ?? []).map((o) => (
+                  <tr key={o.orderCode}>
+                    <td className="mono" style={{ fontSize: 12.5, fontWeight: 600 }}>{o.orderCode}</td>
+                    <td>{o.packageName}</td>
+                    <td>{formatVnd(o.amountVnd)}</td>
+                    <td>
+                      <span className={`badge ${o.status === 'PAID' ? 'badge-active' : o.status === 'PENDING' ? 'badge-admin' : 'badge-inactive'}`}>
+                        {o.status === 'PAID' ? 'Đã trả' : o.status === 'PENDING' ? 'Chờ duyệt' : 'Đã hủy'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+                {(data?.recentOrders ?? []).length === 0 && (
+                  <tr>
+                    <td colSpan={4} style={{ textAlign: 'center', padding: 20, color: '#64748b' }}>
+                      Chưa có đơn hàng nào.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
-        <img
-          src="/images/petcare_logo.png"
-          alt="PetCareVN"
+
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700 }}>Người dùng mới nhất</h2>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('users')}>
+              Xem tất cả
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Họ tên</th>
+                  <th>Email</th>
+                  <th>Vai trò</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.recentUsers ?? []).map((u) => (
+                  <tr key={u.email}>
+                    <td style={{ fontWeight: 600 }}>{u.fullName || '—'}</td>
+                    <td style={{ color: '#475569', fontSize: 13 }}>{u.email}</td>
+                    <td>
+                      <span className={`badge ${u.role === 'Admin' ? 'badge-admin' : 'badge-active'}`}>
+                        {u.role === 'Admin' ? 'Quản trị' : 'Chủ nuôi'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KpiCard({
+  icon,
+  color,
+  bg,
+  label,
+  value,
+  sub,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  color: string;
+  bg: string;
+  label: string;
+  value: string;
+  sub: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="card"
+      onClick={onClick}
+      style={{
+        padding: 18,
+        textAlign: 'left',
+        border: '1px solid var(--border)',
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>{label}</span>
+        <span
           style={{
-            height: 52,
-            background: '#ffffff',
-            padding: '4px 10px',
+            width: 34,
+            height: 34,
             borderRadius: 10,
-            border: '1px solid var(--border)',
+            background: bg,
+            color,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {icon}
+        </span>
+      </div>
+      <div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a' }}>{value}</div>
+      <div style={{ fontSize: 12, color: '#64748b' }}>{sub}</div>
+    </button>
+  );
+}
+
+function RiskBar({
+  label,
+  count,
+  percent,
+  color,
+  bg,
+}: {
+  label: string;
+  count: number;
+  percent: number;
+  color: string;
+  bg: string;
+}) {
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+        <span style={{ fontWeight: 600, color: '#0f172a' }}>{label}</span>
+        <span style={{ color, fontWeight: 700 }}>
+          {count} lượt ({percent}%)
+        </span>
+      </div>
+      <div style={{ height: 10, borderRadius: 999, background: bg, overflow: 'hidden' }}>
+        <div
+          style={{
+            height: '100%',
+            width: `${Math.max(percent, count > 0 ? 6 : 0)}%`,
+            background: color,
+            borderRadius: 999,
+            transition: 'width 0.3s ease',
           }}
         />
       </div>
     </div>
+  );
+}
+
+function QuickLinkRow({
+  title,
+  meta,
+  onClick,
+}: {
+  title: string;
+  meta: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '10px 12px',
+        borderRadius: 10,
+        border: '1px solid var(--border)',
+        background: '#f8fafc',
+        cursor: 'pointer',
+        textAlign: 'left',
+      }}
+    >
+      <div>
+        <div style={{ fontWeight: 600, fontSize: 13.5, color: '#0f172a' }}>{title}</div>
+        <div style={{ fontSize: 12, color: '#64748b' }}>{meta}</div>
+      </div>
+      <ArrowRight size={16} style={{ color: '#0d9488' }} />
+    </button>
   );
 }

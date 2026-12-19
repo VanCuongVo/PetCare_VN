@@ -18,6 +18,9 @@ public static class DependencyInjection
         services.AddScoped<IMedicalRecordService, MedicalRecordService>();
         services.AddScoped<IOcrConfigurationService, OcrConfigurationService>();
         services.AddScoped<IOcrDocumentCategoryService, OcrDocumentCategoryService>();
+        services.AddScoped<IToxicityService, ToxicityService>();
+        services.AddScoped<ISymptomTriageService, SymptomTriageService>();
+        services.AddScoped<IAiPackageService, AiPackageService>();
         return services;
     }
 }

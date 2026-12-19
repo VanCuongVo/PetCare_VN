@@ -1,4 +1,7 @@
 import type {
+  AdminDashboardSummary,
+  AiPackage,
+  AiPackageOrder,
   AuthSession,
   CatalogStatus,
   MedicalRecordType,
@@ -7,9 +10,14 @@ import type {
   PagedResponse,
   PetBreed,
   PetSpecies,
+  SymptomTriageConfig,
+  ToxicityItem,
+  UpdateSymptomTriageConfigPayload,
+  UpsertAiPackagePayload,
   UpsertMedicalRecordTypePayload,
   UpsertOcrConfigurationPayload,
   UpsertOcrDocumentCategoryPayload,
+  UpsertToxicityItemPayload,
   UpsertPetBreedPayload,
   UpsertPetSpeciesPayload,
   UserProfile,
@@ -662,5 +670,148 @@ export const ocrDocCategoriesAdminApi = {
     await apiRequest<unknown>(`/api/admin/ocr-document-categories/${id}`, {
       method: 'DELETE',
     });
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Admin Toxicity Lookup APIs (`/api/admin/toxicity`)
+// ---------------------------------------------------------------------------
+
+export const toxicityAdminApi = {
+  async list(): Promise<ToxicityItem[]> {
+    const res = await apiRequest<ToxicityItem[]>('/api/admin/toxicity');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async create(payload: UpsertToxicityItemPayload): Promise<ToxicityItem> {
+    const res = await apiRequest<ToxicityItem>('/api/admin/toxicity', {
+      method: 'POST',
+      body: payload,
+    });
+    return res.data!;
+  },
+
+  async update(
+    id: string,
+    payload: UpsertToxicityItemPayload,
+  ): Promise<ToxicityItem> {
+    const res = await apiRequest<ToxicityItem>(`/api/admin/toxicity/${id}`, {
+      method: 'PUT',
+      body: payload,
+    });
+    return res.data!;
+  },
+
+  async toggleActive(id: string): Promise<ToxicityItem> {
+    const res = await apiRequest<ToxicityItem>(
+      `/api/admin/toxicity/${id}/toggle-active`,
+      { method: 'PATCH' },
+    );
+    return res.data!;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiRequest<unknown>(`/api/admin/toxicity/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Admin Symptom Triage Config APIs (`/api/admin/symptom-triage-configs`)
+// ---------------------------------------------------------------------------
+
+export const symptomTriageConfigAdminApi = {
+  async list(): Promise<SymptomTriageConfig[]> {
+    const res = await apiRequest<SymptomTriageConfig[]>(
+      '/api/admin/symptom-triage-configs',
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async update(
+    id: string,
+    payload: UpdateSymptomTriageConfigPayload,
+  ): Promise<SymptomTriageConfig> {
+    const res = await apiRequest<SymptomTriageConfig>(
+      `/api/admin/symptom-triage-configs/${id}`,
+      {
+        method: 'PUT',
+        body: payload,
+      },
+    );
+    return res.data!;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Admin AI Packages & Orders APIs (`/api/admin/ai-packages`, `/api/admin/ai-orders`)
+// ---------------------------------------------------------------------------
+
+export const aiPackagesAdminApi = {
+  async list(): Promise<AiPackage[]> {
+    const res = await apiRequest<AiPackage[]>('/api/admin/ai-packages');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async create(payload: UpsertAiPackagePayload): Promise<AiPackage> {
+    const res = await apiRequest<AiPackage>('/api/admin/ai-packages', {
+      method: 'POST',
+      body: payload,
+    });
+    return res.data!;
+  },
+
+  async update(id: string, payload: UpsertAiPackagePayload): Promise<AiPackage> {
+    const res = await apiRequest<AiPackage>(`/api/admin/ai-packages/${id}`, {
+      method: 'PUT',
+      body: payload,
+    });
+    return res.data!;
+  },
+
+  async toggleActive(id: string): Promise<AiPackage> {
+    const res = await apiRequest<AiPackage>(
+      `/api/admin/ai-packages/${id}/toggle-active`,
+      { method: 'PATCH' },
+    );
+    return res.data!;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiRequest<unknown>(`/api/admin/ai-packages/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async listOrders(status?: string): Promise<AiPackageOrder[]> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await apiRequest<AiPackageOrder[]>(`/api/admin/ai-orders${qs}`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async approveOrder(id: string): Promise<AiPackageOrder> {
+    const res = await apiRequest<AiPackageOrder>(
+      `/api/admin/ai-orders/${id}/approve`,
+      { method: 'PATCH' },
+    );
+    return res.data!;
+  },
+
+  async cancelOrder(id: string): Promise<AiPackageOrder> {
+    const res = await apiRequest<AiPackageOrder>(
+      `/api/admin/ai-orders/${id}/cancel`,
+      { method: 'PATCH' },
+    );
+    return res.data!;
+  },
+};
+
+export const dashboardAdminApi = {
+  async getSummary(): Promise<AdminDashboardSummary> {
+    const res = await apiRequest<AdminDashboardSummary>(
+      '/api/admin/dashboard/summary',
+    );
+    return res.data!;
   },
 };

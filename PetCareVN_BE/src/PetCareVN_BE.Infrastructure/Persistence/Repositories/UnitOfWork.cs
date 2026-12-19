@@ -36,6 +36,15 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<MedicalRecordType> MedicalRecordTypes => Repository<MedicalRecordType>();
     public IGenericRepository<OcrConfiguration> OcrConfigurations => Repository<OcrConfiguration>();
     public IGenericRepository<OcrDocumentCategory> OcrDocumentCategories => Repository<OcrDocumentCategory>();
+    public IGenericRepository<ToxicityItem> ToxicityItems => Repository<ToxicityItem>();
+    public IGenericRepository<SystemMeta> SystemMeta => Repository<SystemMeta>();
+    public IGenericRepository<SymptomTriageRecord> SymptomTriageRecords => Repository<SymptomTriageRecord>();
+    public IGenericRepository<AiFeatureUsage> AiFeatureUsages => Repository<AiFeatureUsage>();
+    public IGenericRepository<SymptomTriageConfig> SymptomTriageConfigs => Repository<SymptomTriageConfig>();
+    public IGenericRepository<AiPackage> AiPackages => Repository<AiPackage>();
+    public IGenericRepository<UserAiWallet> UserAiWallets => Repository<UserAiWallet>();
+    public IGenericRepository<UserAiSubscription> UserAiSubscriptions => Repository<UserAiSubscription>();
+    public IGenericRepository<AiPackageOrder> AiPackageOrders => Repository<AiPackageOrder>();
     public IPetRepository Pets => _petRepository ??= new PetRepository(_dbContext);
     public IMedicalRecordRepository MedicalRecords => _medicalRecordRepository ??= new MedicalRecordRepository(_dbContext);
     public IPetShareProfileRepository PetShareProfiles => _petShareProfileRepository ??= new PetShareProfileRepository(_dbContext);

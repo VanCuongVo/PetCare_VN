@@ -172,6 +172,17 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(Math.Clamp(geminiSettings.TimeoutSeconds, 10, 90));
         });
 
+        services.Configure<VnPaySettings>(configuration.GetSection(VnPaySettings.SectionName));
+        services.AddScoped<IVnPayService, VnPayService>();
+        services.AddHttpClient<ISymptomTriageAiService, GeminiSymptomTriageService>(client =>
+        {
+            var baseUrl = string.IsNullOrWhiteSpace(geminiSettings.BaseUrl)
+                ? "https://generativelanguage.googleapis.com/"
+                : geminiSettings.BaseUrl;
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(90);
+        });
+
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ITokenBlacklistService, RedisTokenBlacklistService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();

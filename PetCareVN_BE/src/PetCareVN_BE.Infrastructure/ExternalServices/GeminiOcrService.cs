@@ -180,19 +180,10 @@ public class GeminiOcrService : IMedicalOcrService
             }
         };
 
-        var isVertexExpressKey = apiKey.StartsWith("AQ.", StringComparison.Ordinal);
-        using var httpRequest = isVertexExpressKey
-            ? new HttpRequestMessage(
-                HttpMethod.Post,
-                $"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent?key={Uri.EscapeDataString(apiKey)}")
-            : new HttpRequestMessage(
-                HttpMethod.Post,
-                $"v1beta/models/{model}:generateContent");
-
-        if (!isVertexExpressKey)
-        {
-            httpRequest.Headers.Add("x-goog-api-key", apiKey);
-        }
+        using var httpRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"v1beta/models/{model}:generateContent");
+        httpRequest.Headers.Add("x-goog-api-key", apiKey);
 
         httpRequest.Content = new StringContent(
             JsonSerializer.Serialize(requestPayload, JsonOptions),

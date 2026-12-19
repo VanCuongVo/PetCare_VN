@@ -25,6 +25,7 @@ class ReminderNotificationService {
 
   bool _initialized = false;
   bool _available = false;
+  final Set<String> _notifiedTodayKeys = {};
 
   bool get _isSupportedPlatform =>
       !kIsWeb &&
@@ -161,6 +162,10 @@ class ReminderNotificationService {
             8,
             0,
           );
+          final isDueToday = due.year == nowLocal.year &&
+              due.month == nowLocal.month &&
+              due.day == nowLocal.day;
+
           if (target0.isAfter(nowLocal)) {
             await _plugin.zonedSchedule(
               baseId * 10,
@@ -173,6 +178,18 @@ class ReminderNotificationService {
                   UILocalNotificationDateInterpretation.absoluteTime,
             );
             scheduledCount++;
+          } else if (isDueToday) {
+            final dedupKey =
+                '${reminder.id}_${nowLocal.year}-${nowLocal.month}-${nowLocal.day}';
+            if (_notifiedTodayKeys.add(dedupKey)) {
+              await _plugin.show(
+                baseId * 10,
+                'Hôm nay đến hẹn: ${reminder.title}',
+                'Hôm nay (${due.day}/${due.month}/${due.year}) là lịch tái khám/tiêm của $petName. Mở PetCare VN để kiểm tra nhé!',
+                details,
+              );
+              scheduledCount++;
+            }
           }
         }
       }

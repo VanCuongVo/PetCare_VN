@@ -20,6 +20,15 @@ public class AppDbContext : DbContext
     public DbSet<PetShareProfile> PetShareProfiles => Set<PetShareProfile>();
     public DbSet<OcrConfiguration> OcrConfigurations => Set<OcrConfiguration>();
     public DbSet<OcrDocumentCategory> OcrDocumentCategories => Set<OcrDocumentCategory>();
+    public DbSet<ToxicityItem> ToxicityItems => Set<ToxicityItem>();
+    public DbSet<SystemMeta> SystemMeta => Set<SystemMeta>();
+    public DbSet<SymptomTriageRecord> SymptomTriageRecords => Set<SymptomTriageRecord>();
+    public DbSet<AiFeatureUsage> AiFeatureUsages => Set<AiFeatureUsage>();
+    public DbSet<SymptomTriageConfig> SymptomTriageConfigs => Set<SymptomTriageConfig>();
+    public DbSet<AiPackage> AiPackages => Set<AiPackage>();
+    public DbSet<UserAiWallet> UserAiWallets => Set<UserAiWallet>();
+    public DbSet<UserAiSubscription> UserAiSubscriptions => Set<UserAiSubscription>();
+    public DbSet<AiPackageOrder> AiPackageOrders => Set<AiPackageOrder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

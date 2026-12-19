@@ -13,6 +13,7 @@ import '../../theme/petcare_typography.dart';
 import '../../utils/vn_formatters.dart';
 import '../../widgets/pet_buttons.dart';
 import '../../widgets/pet_illustrations.dart';
+import '../ai_packages_screen.dart';
 
 typedef OcrImageSelection = ({
   Uint8List bytes,
@@ -350,11 +351,34 @@ class _OcrScanSheetState extends State<OcrScanSheet> {
                   color: semantic.urgentSurface,
                   borderRadius: PetCareRadii.mdBorder,
                 ),
-                child: Text(
-                  _error!,
-                  style: PetCareTypography.bodySm.copyWith(
-                    color: semantic.urgentOnSurface,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _error!,
+                      style: PetCareTypography.bodySm.copyWith(
+                        color: semantic.urgentOnSurface,
+                      ),
+                    ),
+                    if (_error!.toLowerCase().contains('hết lượt') ||
+                        _error!.toLowerCase().contains('mua thêm')) ...[
+                      const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  AiPackagesScreen(store: widget.store),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.add_shopping_cart_rounded,
+                            size: 18),
+                        label: const Text('Mua thêm lượt AI ngay'),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(height: PetCareSpacing.gutterMd),
